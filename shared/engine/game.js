@@ -64,6 +64,8 @@ export function createGame({ data, seed, players, settings = {} }) {
     rules,
     scale,
     round: 1,
+    ranOut: false,
+    leaders: [],
     startingSeat: 0,
     turn: { seat: 0, phase: 'draw', drawnCardId: null, pending: null, committedSlot: null, worldCardId: null },
     players: players.map((p, seat) => ({
@@ -699,13 +701,19 @@ function endTurn(s, data, events) {
   }
 
   if (s.round > s.rules.maxRounds) {
+    // Nobody won. Somebody may be ahead, which is worth recording, but being
+    // ahead when the clock stops is not the same thing as reaching three
+    // stars and the screen should not pretend otherwise.
     s.over = true;
+    s.ranOut = true;
+    s.round = s.rules.maxRounds;
     s.turn.phase = 'over';
     const best = Math.max(...s.players.map((p) => p.stars));
     const top = s.players.filter((p) => p.stars === best);
-    s.winner = best === 0 ? null : top.length === 1 ? top[0].seat : top.map((p) => p.seat);
-    events.push({ type: 'gameOver', winner: s.winner, stars: s.players.map((p) => p.stars), ranOut: true });
-    note(s, 'The game ran out of rounds before anyone reached three stars.');
+    s.leaders = best === 0 ? [] : top.map((p) => p.seat);
+    s.winner = null;
+    events.push({ type: 'gameOver', winner: null, leaders: s.leaders, stars: s.players.map((p) => p.stars), ranOut: true });
+    note(s, `The game ran out of rounds after ${s.rules.maxRounds} and nobody reached ${s.rules.starsToWin} stars.`);
     return;
   }
 

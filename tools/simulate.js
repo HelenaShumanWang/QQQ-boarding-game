@@ -83,13 +83,14 @@ export function playOne({ seed, scale, statScale, label, reshuffle, starsToWin =
     seed,
     setting: label ?? String(scale),
     reshuffle,
-    ended: state.over && state.winner !== null && !ranOutOfRounds(state),
-    ranOut: ranOutOfRounds(state),
+    ended: state.over && state.winner !== null,
+    ranOut: Boolean(state.ranOut),
     rounds: state.round,
     turns,
     projects: state.finished.length,
-    winner: Array.isArray(state.winner) ? 'tie' : state.winner === null ? 'none' : NAMES[state.winner],
-    tied: Array.isArray(state.winner),
+    winner: Array.isArray(state.winner) ? 'shared' : state.winner === null ? 'none' : NAMES[state.winner],
+    shared: Array.isArray(state.winner),
+    leaders: (state.leaders ?? []).map((seat) => NAMES[seat]).join(' and '),
     stars: stars.join('/'),
     maxStars: Math.max(...stars),
     commits,
@@ -100,10 +101,6 @@ export function playOne({ seed, scale, statScale, label, reshuffle, starsToWin =
     lastFq: lastStat.fq,
     worldPlayed: (state.worldPlayed ?? []).length,
   };
-}
-
-function ranOutOfRounds(state) {
-  return state.round > state.rules.maxRounds;
 }
 
 /** During a Changing World card, several seats owe an answer before play goes on. */
@@ -134,7 +131,7 @@ function summarise(rows) {
     endedPct: Math.round((ended.length / rows.length) * 100),
     medianRounds: median(ended.map((r) => r.rounds)),
     medianProjects: median(rows.map((r) => r.projects)),
-    tiedPct: Math.round((rows.filter((r) => r.tied).length / rows.length) * 100),
+    tiedPct: Math.round((rows.filter((r) => r.shared).length / rows.length) * 100),
     medianWaste: median(rows.map((r) => r.wasted)),
     lastStat: {
       iq: Math.round((lastTotals.iq / lastSum) * 100),

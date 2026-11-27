@@ -630,9 +630,6 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
 
   function chooseCard({ title, body, cards, onPick, extra, world }) {
     const box = modalShell();
-    if (world) box.append(worldWrap(world));
-    const h = document.createElement('h2');
-    h.textContent = title;
     const p = document.createElement('p');
     p.className = 'sheet-note';
     p.textContent = body;
@@ -643,7 +640,15 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       node.addEventListener('click', () => { closeModal(); onPick(id); });
       row.append(node);
     }
-    box.append(h, p, row);
+    if (world) {
+      // The card itself is the heading. Printing its name again above it only
+      // says the same thing twice.
+      box.append(worldWrap(world), p, row);
+    } else {
+      const h = document.createElement('h2');
+      h.textContent = title;
+      box.append(h, p, row);
+    }
     if (extra) {
       const foot = document.createElement('div');
       foot.className = 'row';
@@ -655,15 +660,18 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
   function showGameOver() {
     const box = modalShell();
     const champs = Array.isArray(view.winner) ? view.winner : view.winner === null ? [] : [view.winner];
+    const names = (seats) => seats.map((s) => view.players[s].name).join(' and ');
     const h = document.createElement('h2');
-    h.textContent = champs.length === 0
-      ? 'Nobody got to three stars'
-      : champs.length === 1
-        ? `${view.players[champs[0]].name} wins`
-        : `${champs.map((s) => view.players[s].name).join(' and ')} win together`;
+    if (champs.length === 1) h.textContent = `${names(champs)} wins`;
+    else if (champs.length > 1) h.textContent = `${names(champs)} win together`;
+    else if (view.ranOut && view.leaders?.length) {
+      h.textContent = `Nobody reached ${view.rules.starsToWin} stars`;
+    } else h.textContent = 'Nobody reached three stars';
+
     const stars = document.createElement('div');
     stars.className = 'winner-stars';
-    for (let i = 0; i < Math.max(1, champs.length ? view.players[champs[0]].stars : 0); i += 1) {
+    const shown = champs.length ? view.players[champs[0]].stars : 0;
+    for (let i = 0; i < shown; i += 1) {
       const img = document.createElement('img');
       img.src = '/art/star.webp';
       img.alt = '';
@@ -678,7 +686,13 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     }
     const summary = document.createElement('p');
     summary.className = 'sheet-note';
-    summary.textContent = `${view.finished.length} project${view.finished.length === 1 ? '' : 's'} finished in ${view.round} round${view.round === 1 ? '' : 's'}.`;
+    const count = `${view.finished.length} project${view.finished.length === 1 ? '' : 's'} finished in ${view.round} round${view.round === 1 ? '' : 's'}.`;
+    summary.textContent = view.ranOut
+      ? `${count} The game stopped at the round limit. ${
+        view.leaders?.length
+          ? `${names(view.leaders)} finished ahead.`
+          : 'Nobody finished a project.'}`
+      : count;
     const row = document.createElement('div');
     row.className = 'row';
     const again = button('Back to the menu', onLeave);

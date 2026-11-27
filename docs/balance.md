@@ -66,13 +66,13 @@ back in when a deck runs out.
 
 | setting | ended | median rounds | median projects | shared wins |
 | --- | --- | --- | --- | --- |
-| Kate's numbers | 2% | 9.5 | 0 | 41% |
-| all at 80% | 49% | 8 | 4 | 68% |
-| all at 70% | 79% | 7 | 5 | 72% |
-| all at 60% (the short game) | 94% | 6 | 5 | 76% |
+| Kate's numbers | 2% | 9.5 | 0 | 1% |
+| all at 80% | 49% | 8 | 4 | 38% |
+| all at 70% | 79% | 7 | 5 | 59% |
+| all at 60% (the short game) | 94% | 6 | 5 | 72% |
 | all at 50% | 100% | 5 | 5 | 67% |
-| EQ halved only | 22% | 9 | 2 | 57% |
-| EQ halved and FQ at 60% | 98% | 7 | 5 | 76% |
+| EQ halved only | 22% | 9 | 2 | 14% |
+| EQ halved and FQ at 60% | 98% | 7 | 5 | 74% |
 | EQ at 35% and FQ at 40% | 100% | 6 | 5 | 75% |
 
 That is the output of `node tools/simulate.js --games 200`, which prints exactly
@@ -87,13 +87,12 @@ How to read the columns:
 * **median projects** is across all 200, finished or not. A median of 0 at
   Kate's numbers means that in most games, **not one project on the whole table
   ever got completed**.
-* **shared wins** is the share of games whose top spot was held by more than one
-  player. Read this one carefully at the top row. Where a setting mostly ends,
-  it means what you expect: two partners crossed three stars on the same
-  project. Where a setting mostly does not end, it is counting the tie recorded
-  when the round limit stopped the game, and at Kate's numbers that is usually a
-  tie on nothing at all. So the 41% in the first row is not the same kind of
-  number as the 76% in the fourth.
+* **shared wins** is the share of all 200 games that ended with two partners
+  crossing their third star on the same project. A game stopped by the round
+  limit is not counted here, however close the scores were, because nobody won
+  it. Read the column against the **ended** column beside it: at a setting
+  where only 22% of games end, 14% shared means most of the games that did end
+  were shared.
 
 ### With the reshuffle turned off
 
@@ -103,6 +102,8 @@ Set "shuffle the discards back in" to off and a deck that runs out stays out.
 | --- | --- | --- |
 | Kate's numbers | 0% | 1 |
 | all at 60% (the short game) | 1% | 2 |
+
+Nought per cent is nought out of two hundred.
 
 Not nearly, not sometimes. The reshuffle is doing real work, and the game as
 written needs it.
@@ -136,7 +137,7 @@ last column of the sweep: halving EQ moves the stat that projects are waiting on
 from a spread of all three to 83% FQ. The "easier EQ" setting is in
 the app so you can see this for yourselves rather than take our word for it.
 
-**Shared wins are common at every setting, and that is structural.** Both
+**Shared wins are common at every setting that ends, and that is structural.** Both
 partners take a star from the same project, so two people often land on their
 third star in the same instant. There is no clever tie break that makes this
 rare. The rules doc calls winning together a feature, so the app keeps it as the

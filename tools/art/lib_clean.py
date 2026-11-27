@@ -9,7 +9,7 @@ rather than smearing an average across it.
 from __future__ import annotations
 
 import numpy as np
-from PIL import Image, ImageFilter, ImageDraw
+from PIL import Image, ImageFilter
 
 
 def _gray(a: np.ndarray) -> np.ndarray:
@@ -89,17 +89,44 @@ def inpaint(img: Image.Image, mask: np.ndarray, rounds=900) -> Image.Image:
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
-def drop_paper(img: Image.Image, feather=1.6, white=244) -> Image.Image:
-    """Cut the card out of the page: paper that touches the edge of the crop
-    becomes transparent, so the ragged watercolour outline survives."""
+def _outside(paper: np.ndarray) -> np.ndarray:
+    """The paper that is outside the card.
+
+    A walk inwards from the edge of the crop. Anything white that the walk can
+    reach is page; anything white it cannot reach is a pale part of the
+    painting, which must stay. Written out here rather than handed to Pillow's
+    flood fill, which quietly does nothing on a mask built this way and leaves
+    every card with a white rectangle around it."""
+    from collections import deque
+
+    h, w = paper.shape
+    seen = np.zeros((h, w), bool)
+    q = deque()
+    for x in range(w):
+        for y in (0, h - 1):
+            if paper[y, x] and not seen[y, x]:
+                seen[y, x] = True
+                q.append((y, x))
+    for y in range(h):
+        for x in (0, w - 1):
+            if paper[y, x] and not seen[y, x]:
+                seen[y, x] = True
+                q.append((y, x))
+    while q:
+        y, x = q.popleft()
+        for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= ny < h and 0 <= nx < w and paper[ny, nx] and not seen[ny, nx]:
+                seen[ny, nx] = True
+                q.append((ny, nx))
+    return seen
+
+
+def drop_paper(img: Image.Image, feather=1.4, white=243) -> Image.Image:
+    """Cut the card out of the page, so the ragged watercolour outline is the
+    edge of the card rather than a white rectangle around it."""
     a = np.asarray(img.convert("RGB")).astype(np.int16)
     paper = (a > white).all(axis=2)
-    flood = Image.fromarray(np.where(paper, 255, 0).astype(np.uint8), "L")
-    seeds = [(0, 0), (flood.width - 1, 0), (0, flood.height - 1), (flood.width - 1, flood.height - 1)]
-    for s in seeds:
-        if flood.getpixel(s) == 255:
-            ImageDraw.floodfill(flood, s, 128, thresh=0)
-    outside = np.asarray(flood) == 128
+    outside = _outside(paper)
     alpha = Image.fromarray(np.where(outside, 0, 255).astype(np.uint8), "L")
     if feather:
         alpha = alpha.filter(ImageFilter.GaussianBlur(feather))

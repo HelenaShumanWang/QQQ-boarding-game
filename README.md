@@ -26,9 +26,12 @@ There is one way to let somebody far away join, and it is written up below.
 
 ## Screenshot
 
-> _Screenshot goes here. Start the app, play a turn, and drop a picture of the
-> table at `docs/screenshot.png`, then swap this block for `![The 3Q
-> table](docs/screenshot.png)`._
+![The 3Q table, with Kate's board, the three decks in the middle, a project
+between each pair of neighbours and a gold star on two of the
+bars](docs/screenshot.png)
+
+Every word and every number on those cards is drawn from `data/`. The paint is
+Kate's, with her printed text lifted off so the app can write its own.
 
 ## Run it
 

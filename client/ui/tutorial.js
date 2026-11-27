@@ -124,11 +124,16 @@ export function createCoach({ root, onDone }) {
     }
 
     bubble.append(h, p, row);
+    bubble.style.visibility = 'hidden';
     layer.append(bubble);
+    // Measure it where it stands before deciding where it goes, so the side
+    // placement knows how much room the bubble actually needs.
     place(bubble, target);
+    bubble.style.visibility = '';
   }
 
   function place(node, target) {
+    node.style.left = node.style.right = node.style.top = node.style.bottom = '';
     if (!target) {
       node.style.left = '50%';
       node.style.bottom = '12%';
@@ -136,11 +141,30 @@ export function createCoach({ root, onDone }) {
       return;
     }
     const r = target.getBoundingClientRect();
-    const below = r.bottom + 220 < window.innerHeight;
-    node.style.left = `${Math.min(Math.max(r.left + r.width / 2, 170), window.innerWidth - 170)}px`;
+    const width = node.offsetWidth || 352;
+    const height = node.offsetHeight || 190;
+
+    // On a wide screen there is usually room beside the thing being pointed
+    // at, and putting the bubble there keeps the hand and the board clear.
+    const roomLeft = r.left;
+    const roomRight = window.innerWidth - r.right;
+    if (Math.max(roomLeft, roomRight) > width + 40) {
+      const onRight = roomRight >= roomLeft;
+      node.style.transform = 'none';
+      node.style[onRight ? 'left' : 'right'] = `${(onRight ? r.right : window.innerWidth - r.left) + 20}px`;
+      node.style.top = `${clamp(r.top + r.height / 2 - height / 2, 12, window.innerHeight - height - 12)}px`;
+      return;
+    }
+
+    const below = r.bottom + height + 24 < window.innerHeight;
     node.style.transform = 'translateX(-50%)';
+    node.style.left = `${clamp(r.left + r.width / 2, width / 2 + 8, window.innerWidth - width / 2 - 8)}px`;
     if (below) node.style.top = `${r.bottom + 14}px`;
-    else node.style.bottom = `${window.innerHeight - r.top + 14}px`;
+    else node.style.bottom = `${Math.max(12, window.innerHeight - r.top + 14)}px`;
+  }
+
+  function clamp(value, low, high) {
+    return Math.min(Math.max(value, low), Math.max(low, high));
   }
 
   function finish() {

@@ -564,11 +564,12 @@ p { margin: 0; }
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: conic-gradient(rgba(200, 155, 84, 0.72) var(--fill, 0%), transparent 0);
+  background: conic-gradient(rgba(214, 173, 104, 0.5) var(--fill, 0%), transparent 0);
   transition: --fill 0.5s var(--ease);
   mix-blend-mode: multiply;
 }
-.pip.done .pip-fill { background: rgba(200, 155, 84, 0.8); }
+.pip.done .pip-fill { background: rgba(214, 173, 104, 0.58); }
+.pip.done .pip-label { color: #6b4f24; }
 .pip-label { position: relative; z-index: 1; }
 
 /* Project cards live in a wrapper that adds the meter and the partner note. */
@@ -599,7 +600,7 @@ p { margin: 0; }
   background: var(--gold);
   transition: width 0.55s var(--ease);
 }
-.meter.full i { background: var(--class); }
+.meter.full i { background: var(--gold); }
 .project-partners {
   font-size: 0.68rem;
   color: var(--ink-soft);
