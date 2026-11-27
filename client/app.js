@@ -9,6 +9,7 @@
  */
 
 import { loadDataFromWeb } from '/shared/engine/data.js';
+import { DATA_BASE } from './ui/paths.js';
 import { loadManifest } from './ui/cards.js';
 import { createLocalGame, flushQueue, pendingCount } from './ui/local.js';
 import { api, connect, serverIsThere } from './ui/net.js';
@@ -35,7 +36,7 @@ let botTimer = 0;
 async function boot() {
   root.innerHTML = '<main class="screen menu"><p class="tagline">Getting the cards out</p></main>';
   try {
-    [data] = await Promise.all([loadDataFromWeb('/data'), loadManifest()]);
+    [data] = await Promise.all([loadDataFromWeb(DATA_BASE), loadManifest()]);
   } catch (err) {
     root.innerHTML = `<main class="screen sheet-screen"><div class="sheet narrow">
       <h2>The game data would not load</h2>

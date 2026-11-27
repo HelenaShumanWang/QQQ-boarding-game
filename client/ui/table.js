@@ -14,6 +14,7 @@
 import {
   cardBack, experienceCard, loadManifest, previewCommit, projectCard, worldCard,
 } from './cards.js';
+import { STAR, art } from './paths.js';
 
 const DECKS = ['class', 'research', 'social'];
 const STATS = ['iq', 'eq', 'fq'];
@@ -29,6 +30,9 @@ const DECK_LABEL = { class: 'Class', research: 'Research', social: 'Social' };
  */
 export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
   root.replaceChildren(document.getElementById('t-table').content.cloneNode(true));
+  // Set in script rather than in the markup, so the same page works whether
+  // the art is served at the root or sits beside the page.
+  root.querySelector('.board-art').src = art('board.webp');
   const el = {
     screen: root.querySelector('.table'),
     stage: root.querySelector('#stage'),
@@ -140,7 +144,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
         const cell = document.createElement('span');
         if (i < player.stars) {
           const img = document.createElement('img');
-          img.src = '/art/star.webp';
+          img.src = STAR;
           img.alt = '';
           cell.append(img);
         } else {
@@ -520,7 +524,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       if (!cell) continue;
       cell.classList.remove('empty');
       const img = document.createElement('img');
-      img.src = '/art/star.webp';
+      img.src = STAR;
       img.alt = '';
       cell.append(img);
       img.animate(
@@ -673,7 +677,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     const shown = champs.length ? view.players[champs[0]].stars : 0;
     for (let i = 0; i < shown; i += 1) {
       const img = document.createElement('img');
-      img.src = '/art/star.webp';
+      img.src = STAR;
       img.alt = '';
       stars.append(img);
     }
@@ -761,7 +765,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     stars.className = 'stars-so-far';
     for (let i = 0; i < player.stars; i += 1) {
       const img = document.createElement('img');
-      img.src = '/art/star.webp';
+      img.src = STAR;
       img.alt = '';
       stars.append(img);
     }

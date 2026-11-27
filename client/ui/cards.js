@@ -9,13 +9,15 @@
  * the circles rather than by anyone measuring them by hand.
  */
 
+import { art } from './paths.js';
+
 /** @type {{frames: Record<string, {aspect: number, pips: {x: number, y: number, r: number}[]}>}} */
 let manifest = { frames: {} };
 
 const TEMPLATE = () => document.getElementById('t-card');
 
 export async function loadManifest() {
-  const res = await fetch('/art/manifest.json');
+  const res = await fetch(art('manifest.json'));
   manifest = await res.json();
   return manifest;
 }
@@ -28,8 +30,8 @@ export function frameInfo(kind) {
 function shell(kind) {
   const node = TEMPLATE().content.firstElementChild.cloneNode(true);
   const info = frameInfo(kind);
-  node.style.setProperty('--frame', `url("/art/frame-${kind}.webp")`);
-  node.style.setProperty('--back', `url("/art/back-${kind === 'world' ? 'project' : kind}.webp")`);
+  node.style.setProperty('--frame', `url("${art(`frame-${kind}.webp`)}")`);
+  node.style.setProperty('--back', `url("${art(`back-${kind === 'world' ? 'project' : kind}.webp`)}")`);
   node.style.setProperty('--card-aspect', String(info.aspect));
   node.dataset.kind = kind;
   return node;

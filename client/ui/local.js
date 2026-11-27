@@ -21,9 +21,11 @@ const PENDING_KEY = '3q.pendingLogs';
  * @param {any} options.settings
  * @param {string} options.seed
  */
-export function createLocalGame({ data, players, settings, seed }) {
+export function createLocalGame({ data, players, settings, seed, mode, onFinished }) {
   let state = createGame({ data, seed, players, settings });
-  const recorder = createRecorder({ seed, settings, players, mode: 'pass and play' });
+  const recorder = createRecorder({
+    seed, settings, players, mode: mode ?? 'pass and play', onFinished,
+  });
   const bots = new Set(players.map((p, i) => (p.bot ? i : -1)).filter((i) => i >= 0));
 
   return {
@@ -52,7 +54,7 @@ export function createLocalGame({ data, players, settings, seed }) {
 
 /* ------------------------------------------------------------- the log */
 
-function createRecorder({ seed, settings, players, mode }) {
+function createRecorder({ seed, settings, players, mode, onFinished }) {
   const startedAt = new Date().toISOString();
   let turnStart = Date.now();
   /** @type {any[]} */ const turns = [];
@@ -127,14 +129,19 @@ function createRecorder({ seed, settings, players, mode }) {
         turns,
         projects,
       };
-      queue(row);
-      void flushQueue();
+      // Where the page has somewhere better to put it, that wins. Otherwise
+      // it waits in this browser until there is a server to send it to.
+      if (onFinished) onFinished(row);
+      else {
+        queue(row);
+        void flushQueue();
+      }
       return row;
     },
 
     /** Called when somebody walks away halfway through, so the log is honest. */
     abandon(state) {
-      queue({
+      const row = {
         game: {
           seed, mode, sizeKey: settings.defaultProjectSize ?? 'kate',
           scaleJson: JSON.stringify(settings.projectSizes?.[settings.defaultProjectSize] ?? {}),
@@ -147,8 +154,13 @@ function createRecorder({ seed, settings, players, mode }) {
         },
         turns,
         projects,
-      });
-      void flushQueue();
+      };
+      if (onFinished) onFinished(row);
+      else {
+        queue(row);
+        void flushQueue();
+      }
+      return row;
     },
   };
 }
