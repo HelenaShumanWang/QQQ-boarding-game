@@ -1,0 +1,282 @@
+/**
+ * A plain, sensible player.
+ *
+ * It fills an empty seat online and it is the player the simulator uses, so the
+ * balance numbers come from the shipped rules rather than from a sketch of
+ * them. It plays the way a thoughtful person does on a first evening: work out
+ * which deck feeds the thing the nearby projects are short of, and put cards in
+ * when they are worth more to the project than they cost in waste. It does not
+ * bluff, hoard, or read the table.
+ */
+
+import { DECKS, STATS, isComplete, legalActions, slotsForSeat } from './game.js';
+
+/** What one draw from each deck is worth on average, measured from the data. */
+export function deckAverages(data) {
+  /** @type {Record<string, {iq: number, eq: number, fq: number}>} */
+  const out = {};
+  for (const deck of DECKS) {
+    const cards = data.decks[deck].cards;
+    const total = { iq: 0, eq: 0, fq: 0 };
+    for (const card of cards) for (const stat of STATS) total[stat] += card[stat];
+    out[deck] = {
+      iq: total.iq / cards.length,
+      eq: total.eq / cards.length,
+      fq: total.fq / cards.length,
+    };
+  }
+  return out;
+}
+
+/**
+ * Decide what to do next.
+ * @param {any} state
+ * @param {number} seat
+ * @param {any} data
+ * @param {{averages?: any, patience?: number}} [options]
+ * @returns {any|null} an action, or null if there is nothing to do
+ */
+export function botAction(state, seat, data, options = {}) {
+  const legal = legalActions(state, seat, data);
+  if (legal.length === 0) return null;
+  const averages = options.averages ?? deckAverages(data);
+
+  const pending = state.turn.pending;
+  if (pending) return botChoice(state, seat, data, pending, legal);
+  if (state.turn.phase === 'draw') return { type: 'drawCard', seat, deck: pickDeck(state, seat, data, averages) };
+  if (state.turn.phase === 'work') return pickWork(state, seat, data, options.patience ?? 0);
+  return null;
+}
+
+/**
+ * The project this seat is working on.
+ *
+ * Spreading cards over both neighbouring projects is the losing move, because
+ * a card put into a project is stuck there until that project is done. So the
+ * bot picks the one that is furthest along and keeps feeding it, which is also
+ * how it ends up pulling in the same direction as the partner who shares it.
+ */
+function homeSlot(state, seat) {
+  const chosen = state.turn.committedSlot;
+  const reachable = slotsForSeat(seat, state.players.length)
+    .map((index) => state.slots[index])
+    .filter((slot) => slot && slot.projectId);
+  if (chosen !== null && chosen !== undefined) {
+    return reachable.find((slot) => slot.index === chosen) ?? null;
+  }
+  let best = null;
+  for (const slot of reachable) {
+    if (!best || progress(slot) > progress(best)) best = slot;
+  }
+  return best;
+}
+
+/* ------------------------------------------------------------------- draw */
+
+/**
+ * Pick the deck whose average card best feeds what the two nearby projects
+ * still need. EQ is scarce in this game, so when a project is short of EQ this
+ * lands on the social deck, which is where nearly all of it lives.
+ */
+function pickDeck(state, seat, data, averages) {
+  const need = shortfall(state, seat);
+  const hand = handTotal(state, seat, data);
+  /** @type {import('./game.js').DeckName} */
+  let best = DECKS[0];
+  let bestScore = -Infinity;
+  for (const deck of DECKS) {
+    const avg = averages[deck];
+    let score = 0;
+    for (const stat of STATS) {
+      // Only count what the project can still use, and only after the cards
+      // already in hand have been spent on it. Without that cap the social
+      // deck wins every single draw, because it is the richest deck overall,
+      // and the player never goes and gets the IQ the project is waiting for.
+      const room = Math.max(0, need[stat] - hand[stat]);
+      score += Math.min(avg[stat], room);
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = deck;
+    }
+  }
+  return best;
+}
+
+/** What the project this seat is working on is still short of. */
+function shortfall(state, seat) {
+  const need = { iq: 0, eq: 0, fq: 0 };
+  const slot = homeSlot(state, seat);
+  if (!slot?.need) return need;
+  for (const stat of STATS) need[stat] = Math.max(0, slot.need[stat] - slot.have[stat]);
+  return need;
+}
+
+/** Everything the two reachable projects are still short of, added up. */
+function nearbyNeed(state, seat) {
+  const need = { iq: 0, eq: 0, fq: 0 };
+  for (const index of slotsForSeat(seat, state.players.length)) {
+    const slot = state.slots[index];
+    if (!slot?.need) continue;
+    for (const stat of STATS) need[stat] += Math.max(0, slot.need[stat] - slot.have[stat]);
+  }
+  return need;
+}
+
+function handTotal(state, seat, data) {
+  const total = { iq: 0, eq: 0, fq: 0 };
+  for (const id of state.players[seat].hand) {
+    const card = data.cardById[id];
+    for (const stat of STATS) total[stat] += card[stat];
+  }
+  return total;
+}
+
+/* ------------------------------------------------------------------- work */
+
+/**
+ * Work out the best thing to do with the hand. In order of preference:
+ * finish a project, make clear progress on one, or hold the cards for later.
+ * @param {number} patience how many wasted points the bot will swallow to make
+ *   progress on a project it cannot finish yet. 0 means it only plays cards
+ *   that are worth at least as much as they waste.
+ */
+function pickWork(state, seat, data, patience) {
+  const hand = state.players[seat].hand;
+  const chosen = state.turn.committedSlot;
+  if (chosen === -1) return { type: 'endTurn', seat };   // already finished one
+  const reachable = slotsForSeat(seat, state.players.length)
+    .map((index) => state.slots[index])
+    .filter((slot) => slot && slot.projectId)
+    .filter((slot) => chosen === null || chosen === undefined || slot.index === chosen);
+
+  // A project finished now is always worth taking, even at some waste.
+  let finisher = null;
+  for (const slot of reachable) {
+    const subset = cheapestFinish(slot, hand, data);
+    if (!subset) continue;
+    if (!finisher || subset.waste < finisher.waste) {
+      finisher = { slot: slot.index, cardIds: subset.cardIds, waste: subset.waste };
+    }
+  }
+  if (finisher) return { type: 'commit', seat, slot: finisher.slot, cardIds: finisher.cardIds };
+
+  // Otherwise feed the one project this seat has settled on, with the cards
+  // that carry their weight there. Working on both would strand cards in two
+  // half-finished projects and neither would ever be done.
+  const slot = homeSlot(state, seat);
+  if (slot) {
+    const useful = [];
+    for (const id of hand) {
+      const card = data.cardById[id];
+      let helps = 0;
+      let wastes = 0;
+      for (const stat of STATS) {
+        const room = Math.max(0, slot.need[stat] - slot.have[stat]);
+        helps += Math.min(card[stat], room);
+        wastes += Math.max(0, card[stat] - room);
+      }
+      if (helps > 0 && helps + patience >= wastes) useful.push(id);
+    }
+    if (useful.length > 0) return { type: 'commit', seat, slot: slot.index, cardIds: useful };
+  }
+
+  return { type: 'endTurn', seat };
+}
+
+function progress(slot) {
+  if (!slot.need) return 0;
+  let have = 0;
+  let want = 0;
+  for (const stat of STATS) {
+    have += Math.min(slot.have[stat], slot.need[stat]);
+    want += slot.need[stat];
+  }
+  return want === 0 ? 0 : have / want;
+}
+
+/**
+ * The cheapest set of cards in hand that finishes this project, measured by
+ * points thrown away. Returns null when the hand cannot finish it.
+ *
+ * Hands stay small, so this looks at every combination up to a sane limit and
+ * falls back to a greedy pass on the rare big hand.
+ */
+function cheapestFinish(slot, hand, data) {
+  const need = STATS.map((stat) => Math.max(0, slot.need[stat] - slot.have[stat]));
+  if (need.every((n) => n === 0)) return { cardIds: [], waste: 0 };
+  const cards = hand.map((id) => ({ id, v: STATS.map((stat) => data.cardById[id][stat]) }));
+
+  const total = [0, 0, 0];
+  for (const c of cards) for (let i = 0; i < 3; i += 1) total[i] += c.v[i];
+  if (total.some((t, i) => t < need[i])) return null;      // cannot be done at all
+
+  if (cards.length <= 16) {
+    let best = null;
+    for (let mask = 1; mask < (1 << cards.length); mask += 1) {
+      const sum = [0, 0, 0];
+      const ids = [];
+      for (let i = 0; i < cards.length; i += 1) {
+        if (mask & (1 << i)) {
+          ids.push(cards[i].id);
+          for (let k = 0; k < 3; k += 1) sum[k] += cards[i].v[k];
+        }
+      }
+      if (sum.some((s, i) => s < need[i])) continue;
+      const waste = sum.reduce((a, s, i) => a + (s - need[i]), 0);
+      if (!best || waste < best.waste || (waste === best.waste && ids.length < best.cardIds.length)) {
+        best = { cardIds: ids, waste };
+      }
+    }
+    return best;
+  }
+
+  const sum = [0, 0, 0];
+  const ids = [];
+  for (const c of cards.slice().sort((a, b) => score(b.v, need) - score(a.v, need))) {
+    if (need.every((n, i) => sum[i] >= n)) break;
+    ids.push(c.id);
+    for (let k = 0; k < 3; k += 1) sum[k] += c.v[k];
+  }
+  if (need.some((n, i) => sum[i] < n)) return null;
+  return { cardIds: ids, waste: sum.reduce((a, s, i) => a + (s - need[i]), 0) };
+}
+
+function score(v, need) {
+  let s = 0;
+  for (let i = 0; i < 3; i += 1) s += Math.min(v[i], need[i]);
+  return s;
+}
+
+/* ----------------------------------------------------- changing world bits */
+
+function botChoice(state, seat, data, pending, legal) {
+  const hand = state.players[seat].hand;
+
+  if (pending.kind === 'discardFromHand' || pending.kind === 'everyoneDiscards') {
+    // Give up the card that helps the nearby projects least.
+    const need = nearbyNeed(state, seat);
+    const options = legal.filter((a) => a.cardId);
+    options.sort((a, b) => worth(data.cardById[a.cardId], need) - worth(data.cardById[b.cardId], need));
+    return options[0] ?? legal[0];
+  }
+
+  if (pending.kind === 'tradeAcross') {
+    const need = nearbyNeed(state, seat);
+    if (hand.length <= 1) return { type: 'worldChoice', seat, cardId: null };
+    const sorted = hand.slice().sort((a, b) => worth(data.cardById[a], need) - worth(data.cardById[b], need));
+    const spare = data.cardById[sorted[0]];
+    // Only trade away something that is doing nothing here anyway.
+    return { type: 'worldChoice', seat, cardId: worth(spare, need) === 0 ? sorted[0] : null };
+  }
+
+  return legal[0];
+}
+
+function worth(card, need) {
+  let w = 0;
+  for (const stat of STATS) w += Math.min(card[stat], need[stat]);
+  return w;
+}
+
+export { isComplete };

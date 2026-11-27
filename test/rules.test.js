@@ -1,0 +1,900 @@
+/**
+ * The rules of 3Q.
+ *
+ * These are the promises the board makes to the four people sitting around it,
+ * written down so that a change to the numbers or a tidy up of the engine says
+ * out loud if it broke one of them. Each test sets up the smallest table it can
+ * and then plays real actions through applyAction, because that is the only
+ * door the server and the browser ever use.
+ *
+ * Where a test needs a particular card to come up, it puts that card on top of
+ * the draw pile by hand. The shuffle is seeded and honest, but a test that
+ * waited for the right card to turn up on its own would be slow and would fail
+ * for the wrong reasons the first time somebody edits the deck.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { loadData } from '../shared/engine/load-node.js';
+import {
+  DECKS,
+  STATS,
+  applyAction,
+  createGame,
+  isComplete,
+  legalActions,
+  overshoot,
+  scaleNeed,
+  seatsForSlot,
+  slotsForSeat,
+  viewFor,
+} from '../shared/engine/game.js';
+
+const data = loadData();
+
+/** The four people in the room, in seat order. */
+function fourPlayers() {
+  return [0, 1, 2, 3].map((seat) => ({ id: `p${seat}`, name: `Player ${seat + 1}` }));
+}
+
+/** A dealt game. The seed is a word so a failing test can be replayed by hand. */
+function fresh(seed = 'test-table', settings = undefined) {
+  return createGame({ data, seed, players: fourPlayers(), settings });
+}
+
+/** A copy of the state with those cards waiting on top of a deck, in the order given. */
+function stacked(state, deck, ...ids) {
+  const copy = structuredClone(state);
+  const rest = copy.decks[deck].draw.filter((id) => !ids.includes(id));
+  copy.decks[deck].draw = [...ids, ...rest];
+  return copy;
+}
+
+/** Hand this seat exactly these cards, and nothing else. */
+function holding(state, seat, ...cardIds) {
+  const copy = structuredClone(state);
+  copy.players[seat].hand = [...cardIds];
+  return copy;
+}
+
+/** Put the turn straight into the work step, as if the draw had already happened. */
+function working(state, seat = 0) {
+  const copy = structuredClone(state);
+  copy.turn.seat = seat;
+  copy.turn.phase = 'work';
+  copy.turn.committedSlot = null;
+  return copy;
+}
+
+/** A whole turn that cannot surprise us: draw one named plain card, then pass. */
+function plainTurn(state, seat, cardId) {
+  const deck = data.deckOf[cardId];
+  const drawn = applyAction(stacked(state, deck, cardId), { type: 'drawCard', seat, deck }, data);
+  return applyAction(drawn.state, { type: 'endTurn', seat }, data);
+}
+
+const kinds = (events) => events.map((event) => event.type);
+
+/* ------------------------------------------------------------------ setup */
+
+test('a fresh game deals three cards to each of four players and one project into each slot', () => {
+  const state = fresh();
+
+  assert.strictEqual(state.players.length, 4, `the table was set for ${state.players.length} people instead of four`);
+  for (const player of state.players) {
+    assert.strictEqual(
+      player.hand.length,
+      3,
+      `${player.name} was dealt ${player.hand.length} cards to open with instead of three`,
+    );
+    const decksHeld = player.hand.map((id) => data.deckOf[id]).sort();
+    assert.deepStrictEqual(
+      decksHeld,
+      [...DECKS].sort(),
+      `${player.name} should open with one card from each of the three decks and instead holds ${decksHeld.join(', ')}`,
+    );
+    assert.strictEqual(player.stars, 0, `${player.name} started the game already holding a gold star`);
+  }
+
+  assert.strictEqual(state.slots.length, 4, `the board laid out ${state.slots.length} projects instead of four`);
+  state.slots.forEach((slot, index) => {
+    assert.strictEqual(slot.index, index, `the project in place ${index} thinks it is in place ${slot.index}`);
+    assert.ok(slot.projectId, `there is no project card in place ${index}`);
+    assert.ok(data.projectById[slot.projectId], `place ${index} holds ${slot.projectId}, which is not a project card`);
+    for (const stat of STATS) {
+      assert.strictEqual(slot.have[stat], 0, `the project in place ${index} started with ${stat.toUpperCase()} already filled in`);
+    }
+  });
+
+  const dealt = state.slots.map((slot) => slot.projectId);
+  assert.strictEqual(new Set(dealt).size, 4, `the same project was dealt into two places: ${dealt.join(', ')}`);
+  assert.strictEqual(state.turn.seat, 0, 'the first turn did not start with the player in seat one');
+  assert.strictEqual(state.turn.phase, 'draw', `the game opened in the ${state.turn.phase} step instead of waiting for a draw`);
+  assert.strictEqual(state.round, 1, `the game opened on round ${state.round}`);
+  assert.strictEqual(state.over, false, 'the game was over before anybody played');
+});
+
+test('the same seed deals exactly the same game twice', () => {
+  const first = fresh('replay-me');
+  const second = fresh('replay-me');
+  assert.deepStrictEqual(
+    second.players.map((p) => p.hand),
+    first.players.map((p) => p.hand),
+    'the same seed dealt two different sets of hands, so a logged game could not be replayed',
+  );
+  assert.deepStrictEqual(
+    second.slots.map((s) => s.projectId),
+    first.slots.map((s) => s.projectId),
+    'the same seed laid out two different boards',
+  );
+});
+
+/* ------------------------------------------------------------ reach, slots */
+
+test('a seat can reach the two projects beside it and no others', () => {
+  assert.deepStrictEqual(slotsForSeat(0, 4), [3, 0], 'seat one should share the projects in places four and one');
+  assert.deepStrictEqual(slotsForSeat(1, 4), [0, 1], 'seat two should share the projects in places one and two');
+  assert.deepStrictEqual(seatsForSlot(0, 4), [0, 1], 'the project in place one is shared by seats one and two');
+  assert.deepStrictEqual(seatsForSlot(3, 4), [3, 0], 'the project in place four is shared by seats four and one');
+
+  const state = working(fresh('reach'), 0);
+  const reachable = new Set(
+    legalActions(state, 0, data).filter((action) => action.type === 'commit').map((action) => action.slot),
+  );
+  assert.deepStrictEqual(
+    [...reachable].sort(),
+    [0, 3],
+    `seat one was offered the projects in places ${[...reachable].map((i) => i + 1).join(' and ')}, but it only sits beside places one and four`,
+  );
+
+  for (const slot of [1, 2]) {
+    assert.throws(
+      () => applyAction(state, { type: 'commit', seat: 0, slot, cardIds: [state.players[0].hand[0]] }, data),
+      /only work on the two projects beside you/,
+      `seat one was allowed to put a card into the project in place ${slot + 1}, which is across the table from them`,
+    );
+  }
+});
+
+/* ----------------------------------------------------------- drawing cards */
+
+test('a card worth nothing in all three stats goes to the discard pile and never into a hand', () => {
+  const blanks = ['research-01', 'research-06', 'research-13'];
+  for (const cardId of blanks) {
+    const card = data.cardById[cardId];
+    assert.deepStrictEqual(
+      STATS.map((stat) => card[stat]),
+      [0, 0, 0],
+      `this test expects ${cardId} to be worth nothing, but the data file now gives it points`,
+    );
+
+    // The hand is set by hand here so the card we are watching cannot already
+    // be sitting in it from the opening deal.
+    const state = stacked(holding(fresh('blank'), 0, 'class-01', 'social-01'), 'research', cardId);
+    const held = state.players[0].hand.length;
+    const { state: after, events } = applyAction(state, { type: 'drawCard', seat: 0, deck: 'research' }, data);
+
+    assert.ok(
+      !after.players[0].hand.includes(cardId),
+      `${card.title} is worth nothing and should have been read out and thrown away, but it went into the hand`,
+    );
+    assert.strictEqual(
+      after.players[0].hand.length,
+      held,
+      `the hand changed size after drawing ${card.title}, which should leave the hand exactly as it was`,
+    );
+    assert.ok(
+      after.decks.research.discard.includes(cardId),
+      `${card.title} did not reach the research discard pile`,
+    );
+    const thrown = events.find((event) => event.type === 'cardDiscarded');
+    assert.strictEqual(
+      thrown?.reason,
+      'worthNothing',
+      `the screen was never told that ${card.title} was thrown away for being worth nothing`,
+    );
+    assert.strictEqual(after.turn.phase, 'work', 'the turn should move on to the work step after a card worth nothing');
+  }
+});
+
+test("Writer's block still skips your next turn even though it is worth nothing", () => {
+  const card = data.cardById['research-15'];
+  assert.deepStrictEqual(
+    STATS.map((stat) => card[stat]),
+    [0, 0, 0],
+    'this test is about a card worth nothing, but Writer\'s block now carries points',
+  );
+
+  const drawn = applyAction(
+    stacked(fresh('writers-block'), 'research', 'research-15'),
+    { type: 'drawCard', seat: 0, deck: 'research' },
+    data,
+  );
+
+  assert.ok(
+    drawn.state.decks.research.discard.includes('research-15'),
+    'Writer\'s block is worth nothing, so it should have gone to the discard pile',
+  );
+  assert.strictEqual(
+    drawn.state.players[0].skipNextTurn,
+    true,
+    'Writer\'s block was thrown away for being worth nothing and its words were thrown away with it, so nobody is sitting out a turn',
+  );
+  assert.ok(kinds(drawn.events).includes('skipQueued'), 'the screen was never told that a turn is about to be missed');
+
+  // Play the way round the table and check the skip really happens.
+  let state = applyAction(drawn.state, { type: 'endTurn', seat: 0 }, data).state;
+  state = plainTurn(state, 1, 'class-01').state;
+  state = plainTurn(state, 2, 'class-02').state;
+  const lastLap = plainTurn(state, 3, 'class-04');
+
+  assert.ok(
+    kinds(lastLap.events).includes('turnSkipped'),
+    'the table came back round to the player with Writer\'s block and nobody was skipped',
+  );
+  assert.strictEqual(
+    lastLap.state.turn.seat,
+    1,
+    `the turn went to seat ${lastLap.state.turn.seat + 1}, but seat one is sitting this round out so it should have gone to seat two`,
+  );
+  assert.strictEqual(lastLap.state.round, 2, `the table is on round ${lastLap.state.round} after one lap instead of round two`);
+  assert.strictEqual(
+    lastLap.state.players[0].skipNextTurn,
+    false,
+    'the missed turn was never cleared, so that player would sit out for ever',
+  );
+});
+
+test('Bail on a hangout asks you to discard a social card', () => {
+  const start = holding(fresh('bail'), 0, 'social-01', 'class-01');
+  const { state, events } = applyAction(
+    stacked(start, 'research', 'research-03'),
+    { type: 'drawCard', seat: 0, deck: 'research' },
+    data,
+  );
+
+  assert.strictEqual(state.turn.phase, 'choose', `the turn went to the ${state.turn.phase} step instead of waiting for a social card to be given up`);
+  assert.strictEqual(state.turn.pending?.kind, 'discardFromHand', 'nothing is waiting on the player to choose a card');
+  assert.strictEqual(state.turn.pending?.deck, 'social', 'the card asks for a social card and the game asked for something else');
+  const ask = events.find((event) => event.type === 'askDiscard');
+  assert.deepStrictEqual(ask?.choices, ['social-01'], 'the screen was offered the wrong cards to choose between');
+
+  assert.throws(
+    () => applyAction(state, { type: 'discardFromHand', seat: 0, cardId: 'class-01' }, data),
+    /not a social card/,
+    'a class card was accepted in answer to a card that asks for a social card',
+  );
+
+  const answered = applyAction(state, { type: 'discardFromHand', seat: 0, cardId: 'social-01' }, data);
+  assert.ok(
+    !answered.state.players[0].hand.includes('social-01'),
+    'the social card was chosen but it is still in the hand',
+  );
+  assert.ok(
+    answered.state.decks.social.discard.includes('social-01'),
+    'the social card left the hand but never reached the social discard pile',
+  );
+  assert.strictEqual(answered.state.turn.phase, 'work', 'the turn did not move on to the work step once the card was given up');
+});
+
+test('Bail on a hangout just moves on when you are holding no social card', () => {
+  const start = holding(fresh('bail-empty'), 0, 'class-01', 'class-02');
+  const { state } = applyAction(
+    stacked(start, 'research', 'research-03'),
+    { type: 'drawCard', seat: 0, deck: 'research' },
+    data,
+  );
+
+  assert.strictEqual(
+    state.turn.phase,
+    'work',
+    `the player was holding no social card, so there was nothing to choose, but the turn stopped in the ${state.turn.phase} step`,
+  );
+  assert.strictEqual(state.turn.pending, null, 'the game is still waiting for an answer that the player cannot give');
+  assert.ok(
+    state.players[0].hand.includes('research-03'),
+    'the card that was drawn should still be in the hand, because it is worth two points of IQ',
+  );
+});
+
+test('Stay up too late and sleep through class takes a class card from your hand', () => {
+  const start = holding(fresh('sleep'), 0, 'class-03', 'social-01');
+  const { state, events } = applyAction(
+    stacked(start, 'social', 'social-11'),
+    { type: 'drawCard', seat: 0, deck: 'social' },
+    data,
+  );
+
+  assert.strictEqual(state.turn.phase, 'choose', `the turn went to the ${state.turn.phase} step instead of asking for a class card`);
+  assert.strictEqual(state.turn.pending?.deck, 'class', 'the game asked for the wrong kind of card');
+  assert.strictEqual(
+    state.players[0].owesClassDiscard,
+    false,
+    'the player is holding a class card, so there is nothing to owe later',
+  );
+  const ask = events.find((event) => event.type === 'askDiscard');
+  assert.deepStrictEqual(ask?.choices, ['class-03'], 'the screen was offered the wrong cards to choose between');
+
+  const answered = applyAction(state, { type: 'discardFromHand', seat: 0, cardId: 'class-03' }, data);
+  assert.ok(answered.state.decks.class.discard.includes('class-03'), 'the class card never reached the class discard pile');
+  assert.ok(
+    answered.state.players[0].hand.includes('social-11'),
+    'the card that was drawn is worth two EQ and two FQ, so it should stay in the hand',
+  );
+});
+
+test('Stay up too late and sleep through class eats the next class card you draw if you have none', () => {
+  const start = holding(fresh('sleep-later'), 0, 'social-01');
+  const slept = applyAction(
+    stacked(start, 'social', 'social-11'),
+    { type: 'drawCard', seat: 0, deck: 'social' },
+    data,
+  );
+
+  assert.strictEqual(slept.state.turn.phase, 'work', 'there was no class card to give up, so the turn should have moved straight on');
+  assert.strictEqual(
+    slept.state.players[0].owesClassDiscard,
+    true,
+    'the player owes the next class card they draw and the game has forgotten about it',
+  );
+
+  // Round the table and back, then draw a class card and watch it go.
+  let state = applyAction(slept.state, { type: 'endTurn', seat: 0 }, data).state;
+  state = plainTurn(state, 1, 'class-01').state;
+  state = plainTurn(state, 2, 'class-02').state;
+  state = plainTurn(state, 3, 'class-04').state;
+  assert.strictEqual(state.turn.seat, 0, 'the table did not come back round to the player who slept through class');
+
+  const held = state.players[0].hand.length;
+  const back = applyAction(stacked(state, 'class', 'class-03'), { type: 'drawCard', seat: 0, deck: 'class' }, data);
+
+  assert.ok(
+    !back.state.players[0].hand.includes('class-03'),
+    'the class card drawn after sleeping through class should go straight to the discard pile, and it stayed in the hand',
+  );
+  assert.strictEqual(
+    back.state.players[0].hand.length,
+    held,
+    'the hand grew, so the class card was kept after all',
+  );
+  assert.ok(back.state.decks.class.discard.includes('class-03'), 'the class card never reached the class discard pile');
+  assert.strictEqual(
+    back.state.players[0].owesClassDiscard,
+    false,
+    'the debt was paid but the game still thinks the next class card is owed as well',
+  );
+  const thrown = back.events.find((event) => event.type === 'cardDiscarded');
+  assert.strictEqual(thrown?.reason, 'sleptThroughClass', 'the screen was never told why that class card went away');
+});
+
+test('an empty deck that cannot be reshuffled says so instead of dealing nothing', () => {
+  const state = structuredClone(fresh('empty-deck'));
+  state.rules.reshuffleDiscards = false;
+  state.decks.social.draw = [];
+  state.decks.social.discard = [];
+
+  const { state: after, events } = applyAction(state, { type: 'drawCard', seat: 0, deck: 'social' }, data);
+  assert.ok(kinds(events).includes('deckEmpty'), 'the social deck was empty and the screen was never told');
+  assert.strictEqual(after.turn.phase, 'work', 'an empty deck should still let the turn carry on to the work step');
+});
+
+/* ------------------------------------------------------------ committing */
+
+test('you can only work on one project per turn', () => {
+  const state = holding(working(fresh('one-project'), 0), 0, 'class-01', 'class-02');
+  const first = applyAction(state, { type: 'commit', seat: 0, slot: 3, cardIds: ['class-01'] }, data);
+
+  assert.strictEqual(first.state.turn.committedSlot, 3, 'the game did not remember which project this turn is about');
+  assert.throws(
+    () => applyAction(first.state, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-02'] }, data),
+    /already chose a project this turn/,
+    'a player put cards into both of the projects beside them in the same turn',
+  );
+
+  const more = applyAction(first.state, { type: 'commit', seat: 0, slot: 3, cardIds: ['class-02'] }, data);
+  assert.strictEqual(
+    more.state.slots[3].cards.length,
+    2,
+    'adding a second card to the project already chosen this turn should be fine, and it was not',
+  );
+});
+
+test('a finished project will not take more cards, not even the one that replaces it', () => {
+  let state = fresh('no-refill');
+  state = working(state, 0);
+  state = holding(state, 0, 'class-12', 'social-01', 'class-03');
+  state.slots[0].need = { iq: 3, eq: 2, fq: 2 };
+  state.slots[0].have = { iq: 0, eq: 0, fq: 0 };
+
+  const done = applyAction(state, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12', 'social-01'] }, data);
+  assert.ok(kinds(done.events).includes('projectFinished'), 'the project was filled up and nobody noticed');
+  assert.ok(done.state.slots[0].projectId, 'no fresh project was laid out in the empty place');
+  assert.strictEqual(
+    done.state.turn.committedSlot,
+    -1,
+    'the turn should be closed for building once the project is done',
+  );
+
+  assert.throws(
+    () => applyAction(done.state, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-03'] }, data),
+    /already chose a project this turn/,
+    'cards were poured into the new project card in the same turn that finished the old one',
+  );
+  assert.throws(
+    () => applyAction(done.state, { type: 'commit', seat: 0, slot: 3, cardIds: ['class-03'] }, data),
+    /already chose a project this turn/,
+    'a player finished one project and then started on the other one in the same turn',
+  );
+});
+
+test('finishing a project gives a gold star to both of the players who share it', () => {
+  let state = fresh('two-stars');
+  state = working(state, 0);
+  state = holding(state, 0, 'class-12', 'social-01');
+  state.slots[0].need = { iq: 3, eq: 2, fq: 2 };
+  state.slots[0].have = { iq: 0, eq: 0, fq: 0 };
+  const projectId = state.slots[0].projectId;
+
+  const { state: after, events } = applyAction(
+    state,
+    { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12', 'social-01'] },
+    data,
+  );
+
+  assert.deepStrictEqual(
+    after.players.map((player) => player.stars),
+    [1, 1, 0, 0],
+    `the project in place one is shared by seats one and two, and the stars came out as ${after.players.map((p) => p.stars).join(', ')}`,
+  );
+  const finished = events.find((event) => event.type === 'projectFinished');
+  assert.deepStrictEqual(finished?.partners, [0, 1], 'the wrong pair of players was named as the builders');
+  assert.strictEqual(finished?.projectId, projectId, 'the wrong project was reported as finished');
+  assert.strictEqual(
+    events.filter((event) => event.type === 'starAwarded').length,
+    2,
+    'the screen should see two stars handed out, one for each partner',
+  );
+  assert.strictEqual(after.finished.length, 1, 'the finished project was not written into the record of the game');
+  assert.deepStrictEqual(after.finished[0].partners, [0, 1], 'the record of the game names the wrong partners');
+});
+
+test('finishing a project deals a new one into the slot and sends the spent cards to their discard piles', () => {
+  let state = fresh('refill');
+  state = working(state, 0);
+  state = holding(state, 0, 'class-12', 'social-01');
+  state.slots[0].need = { iq: 3, eq: 2, fq: 2 };
+  state.slots[0].have = { iq: 0, eq: 0, fq: 0 };
+  const oldProject = state.slots[0].projectId;
+  const waiting = state.projectDraw.length;
+
+  const { state: after, events } = applyAction(
+    state,
+    { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12', 'social-01'] },
+    data,
+  );
+  const slot = after.slots[0];
+
+  assert.notStrictEqual(slot.projectId, oldProject, 'the finished project is still sitting on the board');
+  assert.ok(slot.projectId, 'the place where the finished project sat is empty');
+  assert.strictEqual(slot.index, 0, 'the fresh project thinks it is in a different place on the board');
+  assert.deepStrictEqual(slot.have, { iq: 0, eq: 0, fq: 0 }, 'the fresh project started with points already on it');
+  assert.deepStrictEqual(slot.cards, [], 'the fresh project started with cards already on it');
+  assert.strictEqual(after.projectDraw.length, waiting - 1, 'the project deck was not drawn from');
+  assert.ok(after.projectDiscard.includes(oldProject), 'the finished project card was not set aside');
+  assert.ok(kinds(events).includes('projectDealt'), 'the screen was never told that a new project came out');
+
+  assert.ok(
+    after.decks.class.discard.includes('class-12'),
+    'a class card spent on the project did not go back to the class discard pile',
+  );
+  assert.ok(
+    after.decks.social.discard.includes('social-01'),
+    'a social card spent on the project did not go back to the social discard pile',
+  );
+});
+
+test('a project counts as done only when all three stats are met, and extra points are counted as waste', () => {
+  const slot = { index: 0, projectId: 'x', need: { iq: 3, eq: 2, fq: 2 }, have: { iq: 3, eq: 2, fq: 1 }, cards: [] };
+  assert.strictEqual(isComplete(slot), false, 'a project one point short of its FQ was treated as finished');
+  slot.have.fq = 2;
+  assert.strictEqual(isComplete(slot), true, 'a project with all three stats met was not treated as finished');
+  assert.strictEqual(overshoot(slot), 0, 'a project filled exactly should waste nothing');
+  slot.have = { iq: 5, eq: 2, fq: 4 };
+  assert.strictEqual(overshoot(slot), 4, `two spare IQ and two spare FQ should count as four points of waste, and it came to ${overshoot(slot)}`);
+});
+
+/* ---------------------------------------------------------- project sizes */
+
+test('the short game setting really does shrink the numbers', () => {
+  const kate = fresh('sizes');
+  const short = fresh('sizes', { defaultProjectSize: 'short' });
+
+  assert.deepStrictEqual(
+    short.slots.map((slot) => slot.projectId),
+    kate.slots.map((slot) => slot.projectId),
+    'the same seed should lay out the same projects whatever size setting is chosen',
+  );
+
+  let kateTotal = 0;
+  let shortTotal = 0;
+  kate.slots.forEach((slot, index) => {
+    const base = data.projectById[slot.projectId];
+    for (const stat of STATS) {
+      const wanted = Math.max(1, Math.round(base[stat] * 0.6));
+      assert.strictEqual(
+        short.slots[index].need[stat],
+        wanted,
+        `in a short game ${base.title} should ask for ${wanted} ${stat.toUpperCase()} and it asks for ${short.slots[index].need[stat]}`,
+      );
+      assert.ok(
+        short.slots[index].need[stat] <= slot.need[stat],
+        `the short game asks for more ${stat.toUpperCase()} on ${base.title} than Kate's own numbers do`,
+      );
+      kateTotal += slot.need[stat];
+      shortTotal += short.slots[index].need[stat];
+    }
+  });
+  assert.ok(
+    shortTotal < kateTotal,
+    `a short game should be smaller overall, and the four projects add up to ${shortTotal} points against ${kateTotal} for Kate's numbers`,
+  );
+});
+
+test('no project ever asks for less than one point in a stat', () => {
+  for (const project of data.projects) {
+    for (const scale of [0.6, 0.1, 0.01, 0]) {
+      const need = scaleNeed(project, scale, 1);
+      for (const stat of STATS) {
+        assert.ok(
+          need[stat] >= 1,
+          `shrunk to ${scale} of its size, ${project.title} asks for ${need[stat]} ${stat.toUpperCase()}, so it would come free`,
+        );
+      }
+    }
+  }
+  assert.deepStrictEqual(
+    scaleNeed({ iq: 0, eq: 0, fq: 0 }, 1, 1),
+    { iq: 1, eq: 1, fq: 1 },
+    'a project written down as worth nothing should still ask for one point in each stat',
+  );
+});
+
+test('the statScale setting shrinks only the stat it names', () => {
+  const kate = fresh('stat-scale');
+  const easier = fresh('stat-scale', { defaultProjectSize: 'easier-eq' });
+
+  assert.deepStrictEqual(easier.scale, { iq: 1, eq: 0.5, fq: 1 }, 'the easier EQ setting did not come through as halving EQ alone');
+
+  kate.slots.forEach((slot, index) => {
+    const base = data.projectById[slot.projectId];
+    const now = easier.slots[index].need;
+    assert.strictEqual(now.iq, slot.need.iq, `${base.title} should keep its IQ when only EQ is made cheaper`);
+    assert.strictEqual(now.fq, slot.need.fq, `${base.title} should keep its FQ when only EQ is made cheaper`);
+    assert.strictEqual(
+      now.eq,
+      Math.max(1, Math.round(base.eq * 0.5)),
+      `${base.title} should ask for half its EQ under the easier EQ setting and it asks for ${now.eq}`,
+    );
+    assert.ok(now.eq < slot.need.eq, `${base.title} was supposed to get easier on EQ and it did not move`);
+  });
+});
+
+/* ------------------------------------------------------------------ stars */
+
+test('three stars ends the game', () => {
+  let state = fresh('three-stars');
+  state = working(state, 0);
+  state = holding(state, 0, 'class-12');
+  state.players[0].stars = 2;
+  state.slots[0].need = { iq: 1, eq: 1, fq: 1 };
+  state.slots[0].have = { iq: 0, eq: 1, fq: 1 };
+
+  const { state: after, events } = applyAction(state, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12'] }, data);
+
+  assert.strictEqual(after.players[0].stars, 3, `the third star was not handed over, the player has ${after.players[0].stars}`);
+  assert.strictEqual(after.over, true, 'a player reached three stars and the game carried on');
+  assert.strictEqual(after.winner, 0, `the winner came out as ${JSON.stringify(after.winner)} instead of the player in seat one`);
+  assert.strictEqual(after.turn.phase, 'over', `the turn is in the ${after.turn.phase} step after the game ended`);
+  const ending = events.find((event) => event.type === 'gameOver');
+  assert.deepStrictEqual(ending?.stars, [3, 1, 0, 0], 'the final scores were reported wrongly');
+
+  assert.throws(
+    () => applyAction(after, { type: 'drawCard', seat: 1, deck: 'class' }, data),
+    /the game is over/,
+    'play carried on after somebody had already won',
+  );
+});
+
+test('two partners crossing on the same project share the win by default', () => {
+  const after = crossTogether('shared');
+  assert.deepStrictEqual(
+    after.winner,
+    [0, 1],
+    `both partners finished on three stars, so by default they win together, and the winner came out as ${JSON.stringify(after.winner)}`,
+  );
+  assert.strictEqual(after.over, true, 'the game did not end when two players reached three stars');
+});
+
+test('two partners crossing on the same project give the win to the finisher under that setting', () => {
+  const after = crossTogether('finisher');
+  assert.strictEqual(
+    after.winner,
+    0,
+    `under the finisher setting the player who placed the last card wins alone, and the winner came out as ${JSON.stringify(after.winner)}`,
+  );
+  assert.deepStrictEqual(
+    after.players.map((player) => player.stars),
+    [3, 3, 0, 0],
+    'both partners should still hold three stars even though only one of them wins',
+  );
+});
+
+/** Seat one and seat two both reach their third star on the project they share. */
+function crossTogether(tieBreak) {
+  let state = fresh(`tie-${tieBreak}`);
+  state = working(state, 0);
+  state = holding(state, 0, 'class-12');
+  state.rules.tieBreak = tieBreak;
+  state.players[0].stars = 2;
+  state.players[1].stars = 2;
+  state.slots[0].need = { iq: 1, eq: 1, fq: 1 };
+  state.slots[0].have = { iq: 0, eq: 1, fq: 1 };
+  return applyAction(state, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12'] }, data).state;
+}
+
+/* ------------------------------------------------------------------ views */
+
+test('viewFor hides the other hands and keeps your own', () => {
+  const state = fresh('views');
+  const view = viewFor(state, 1);
+
+  assert.deepStrictEqual(
+    view.players[1].hand,
+    state.players[1].hand,
+    'a player cannot see their own hand in the view they are sent',
+  );
+  assert.strictEqual(view.youAre, 1, 'the view does not say which seat it was made for');
+
+  for (const seat of [0, 2, 3]) {
+    assert.deepStrictEqual(
+      view.players[seat].hand,
+      [],
+      `the cards held by ${state.players[seat].name} were sent down the wire, so anyone watching the traffic could read them`,
+    );
+    assert.strictEqual(
+      view.players[seat].handCount,
+      state.players[seat].hand.length,
+      `the view should still say how many cards ${state.players[seat].name} is holding`,
+    );
+  }
+
+  for (const deck of DECKS) {
+    assert.deepStrictEqual(view.decks[deck].draw, [], `the order of the ${deck} draw pile was sent to the players`);
+    assert.strictEqual(
+      view.decks[deck].drawCount,
+      state.decks[deck].draw.length,
+      `the view should still say how many ${deck} cards are left to draw`,
+    );
+  }
+  assert.deepStrictEqual(view.projectDraw, [], 'the order of the project deck was sent to the players');
+  assert.strictEqual(view.rng.s, 0, 'the seeded random state was sent to the players, who could read the deck from it');
+
+  const spectator = viewFor(state, null);
+  for (const player of spectator.players) {
+    assert.deepStrictEqual(player.hand, [], `a spectator can see the cards held by ${player.name}`);
+  }
+});
+
+test('viewFor leaves the real game untouched', () => {
+  const state = fresh('views-safe');
+  const before = JSON.stringify(state);
+  viewFor(state, 2);
+  assert.strictEqual(JSON.stringify(state), before, 'making a view for one seat changed the real game');
+});
+
+/* ------------------------------------------------------- purity and refusals */
+
+test('applyAction never changes the state it was given', () => {
+  const start = holding(working(stacked(fresh('pure'), 'class', 'class-03'), 0), 0, 'class-12', 'social-01');
+  start.slots[0].need = { iq: 3, eq: 2, fq: 2 };
+  start.slots[0].have = { iq: 0, eq: 0, fq: 0 };
+
+  const moves = [
+    ['ending a turn', { type: 'endTurn', seat: 0 }],
+    ['putting one card into a project', { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12'] }],
+    ['finishing a project', { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12', 'social-01'] }],
+  ];
+
+  for (const [what, action] of moves) {
+    const before = JSON.stringify(start);
+    const { state: after } = applyAction(start, action, data);
+    assert.strictEqual(JSON.stringify(start), before, `${what} changed the state it was handed instead of returning a new one`);
+    assert.notStrictEqual(after, start, `${what} handed back the very same object, so nothing could tell the two apart`);
+  }
+
+  const drawFrom = structuredClone(start);
+  drawFrom.turn.phase = 'draw';
+  const beforeDraw = JSON.stringify(drawFrom);
+  applyAction(drawFrom, { type: 'drawCard', seat: 0, deck: 'class' }, data);
+  assert.strictEqual(JSON.stringify(drawFrom), beforeDraw, 'drawing a card changed the state it was handed');
+});
+
+test('an illegal action throws rather than quietly doing nothing', () => {
+  const waiting = fresh('illegal');
+  const atWork = holding(working(waiting, 0), 0, 'class-01');
+
+  const refusals = [
+    ['putting cards into a project before drawing', waiting, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-01'] }, /work step/],
+    ['drawing for somebody else', waiting, { type: 'drawCard', seat: 2, deck: 'class' }, /not your turn/],
+    ['drawing from a deck that does not exist', waiting, { type: 'drawCard', seat: 0, deck: 'naps' }, /no such deck/],
+    ['ending a turn before drawing', waiting, { type: 'endTurn', seat: 0 }, /still have to draw/],
+    ['drawing twice in one turn', atWork, { type: 'drawCard', seat: 0, deck: 'class' }, /draw step/],
+    ['putting in a card that is not in your hand', atWork, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-18'] }, /not in your hand/],
+    ['putting in no cards at all', atWork, { type: 'commit', seat: 0, slot: 0, cardIds: [] }, /at least one card/],
+    ['reaching across the table', atWork, { type: 'commit', seat: 0, slot: 2, cardIds: ['class-01'] }, /beside you/],
+    ['answering a question nobody asked', atWork, { type: 'discardFromHand', seat: 0, cardId: 'class-01' }, /nothing is waiting/],
+    ['answering a Changing World card that is not open', atWork, { type: 'worldChoice', seat: 0, cardId: 'class-01' }, /no Changing World card is open/],
+    ['an action the engine has never heard of', atWork, { type: 'orderPizza', seat: 0 }, /unknown action/],
+  ];
+
+  for (const [what, state, action, expected] of refusals) {
+    assert.throws(
+      () => applyAction(state, action, data),
+      expected,
+      `${what} was allowed through, so the game would quietly drift out of step with the players`,
+    );
+  }
+});
+
+/* --------------------------------------------------------- changing world */
+
+test('Campus Festival gives everyone a social card and then the same player draws again', () => {
+  const start = stacked(fresh('festival'), 'research', 'campus-festival');
+  const before = start.players.map((player) => player.hand.length);
+  const { state, events } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'research' }, data);
+
+  assert.ok(kinds(events).includes('worldDrawn'), 'the screen was never told that the world changed');
+  state.players.forEach((player, seat) => {
+    assert.strictEqual(
+      player.hand.length,
+      before[seat] + 1,
+      `${player.name} should have picked up one social card at the festival and now holds ${player.hand.length} cards instead of ${before[seat] + 1}`,
+    );
+    const fresher = player.hand[player.hand.length - 1];
+    assert.strictEqual(data.deckOf[fresher], 'social', `${player.name} was handed a ${data.deckOf[fresher]} card at the festival`);
+  });
+  assert.strictEqual(
+    events.filter((event) => event.type === 'cardDrawn' && event.fromWorld).length,
+    4,
+    'the screen should see one card dealt to each of the four players',
+  );
+  assert.ok(kinds(events).includes('worldResolved'), 'the Changing World card never closed');
+  assert.strictEqual(state.turn.seat, 0, 'somebody else took over the turn after the festival');
+  assert.strictEqual(state.turn.phase, 'draw', 'the player who drew the festival should draw again, and the turn moved on without them');
+  assert.deepStrictEqual(state.worldPlayed, ['campus-festival'], 'the game did not write down which Changing World card was played');
+});
+
+test('AI Boom asks every player holding a class card to give one up, then the same player draws again', () => {
+  const start = stacked(fresh('ai-boom'), 'class', 'ai-boom');
+  const { state, events } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'class' }, data);
+
+  assert.strictEqual(state.turn.phase, 'world', `the table went to the ${state.turn.phase} step instead of waiting on everybody`);
+  assert.deepStrictEqual(
+    state.turn.pending?.waiting,
+    [0, 1, 2, 3],
+    'everybody opened with a class card, so the game should be waiting on all four of them',
+  );
+  const ask = events.find((event) => event.type === 'askWorldDiscard');
+  assert.strictEqual(ask?.deck, 'class', 'the screen was told to ask for the wrong kind of card');
+
+  // Everyone answers in turn. Nobody may answer twice, and a seat that is not
+  // the one taking the turn still has to be able to reply.
+  let now = state;
+  const givenUp = [];
+  for (const seat of [1, 3, 0, 2]) {
+    const choices = legalActions(now, seat, data);
+    assert.strictEqual(
+      choices.length,
+      1,
+      `${now.players[seat].name} holds one class card, so there should be one way to answer AI Boom and there are ${choices.length}`,
+    );
+    givenUp.push(choices[0].cardId);
+    now = applyAction(now, choices[0], data).state;
+    if (now.turn.pending) {
+      assert.throws(
+        () => applyAction(now, choices[0], data),
+        /already answered/,
+        `${now.players[seat].name} was allowed to answer AI Boom twice`,
+      );
+    }
+  }
+
+  for (const cardId of givenUp) {
+    assert.ok(now.decks.class.discard.includes(cardId), `${cardId} was given up to AI Boom and never reached the discard pile`);
+  }
+  for (const player of now.players) {
+    assert.ok(
+      !player.hand.some((id) => data.deckOf[id] === 'class'),
+      `${player.name} opened with one class card and is still holding one after AI Boom`,
+    );
+  }
+  assert.strictEqual(now.turn.seat, 0, 'somebody else took over the turn after AI Boom');
+  assert.strictEqual(now.turn.phase, 'draw', 'the player who drew AI Boom should draw again');
+  assert.strictEqual(now.turn.pending, null, 'the table is still waiting on an answer that has already been given');
+});
+
+test('AI Boom simply moves on when nobody is holding a class card', () => {
+  let start = fresh('ai-boom-empty');
+  for (const player of start.players) player.hand = player.hand.filter((id) => data.deckOf[id] !== 'class');
+  start = stacked(start, 'class', 'ai-boom');
+
+  const { state, events } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'class' }, data);
+  assert.strictEqual(state.turn.phase, 'draw', 'nobody had a class card to give up, so the drawer should just draw again');
+  assert.deepStrictEqual(kinds(events), ['worldDrawn', 'worldResolved'], 'the table was asked for something nobody could give');
+});
+
+test('Trade Day swaps cards across the table and then the same player draws again', () => {
+  const start = stacked(fresh('trade-day'), 'research', 'trade-day');
+  const { state, events } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'research' }, data);
+
+  assert.strictEqual(state.turn.phase, 'world', `the table went to the ${state.turn.phase} step instead of offering a trade`);
+  assert.deepStrictEqual(state.turn.pending?.waiting, [0, 1, 2, 3], 'everybody should get the chance to offer a card');
+  assert.ok(kinds(events).includes('askTrade'), 'the screen was never told to offer a trade');
+
+  const offered = state.players.map((player) => player.hand[0]);
+  let now = state;
+  // Seats one and three trade with the people across from them. Seat two
+  // keeps its cards, which means seat four has nobody to trade with.
+  now = applyAction(now, { type: 'worldChoice', seat: 0, cardId: offered[0] }, data).state;
+  now = applyAction(now, { type: 'worldChoice', seat: 1, cardId: null }, data).state;
+  now = applyAction(now, { type: 'worldChoice', seat: 2, cardId: offered[2] }, data).state;
+  const last = applyAction(now, { type: 'worldChoice', seat: 3, cardId: offered[3] }, data);
+  now = last.state;
+
+  assert.ok(
+    now.players[2].hand.includes(offered[0]),
+    `${now.players[0].name} offered a card across the table and ${now.players[2].name} never received it`,
+  );
+  assert.ok(
+    now.players[0].hand.includes(offered[2]),
+    `${now.players[2].name} offered a card across the table and ${now.players[0].name} never received it`,
+  );
+  assert.ok(
+    !now.players[0].hand.includes(offered[0]),
+    `${now.players[0].name} traded a card away and is still holding it`,
+  );
+  assert.ok(
+    now.players[3].hand.includes(offered[3]),
+    `${now.players[1].name} offered nothing, so ${now.players[3].name} should have kept their own card`,
+  );
+  assert.ok(
+    !now.players[1].hand.includes(offered[3]),
+    `${now.players[1].name} kept their cards to themselves and still ended up with one from across the table`,
+  );
+
+  const traded = last.events.find((event) => event.type === 'traded');
+  assert.deepStrictEqual(traded?.seats, [0, 2], 'the screen was told the wrong pair of players traded');
+  assert.strictEqual(now.turn.seat, 0, 'somebody else took over the turn after Trade Day');
+  assert.strictEqual(now.turn.phase, 'draw', 'the player who drew Trade Day should draw again');
+  for (const player of now.players) {
+    assert.strictEqual(player.hand.length, 3, `${player.name} ended Trade Day holding ${player.hand.length} cards instead of three`);
+  }
+});
+
+test('a Changing World card can be answered by a player whose turn it is not', () => {
+  const start = stacked(fresh('world-others'), 'class', 'ai-boom');
+  const { state } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'class' }, data);
+  const theirCard = state.players[2].hand.find((id) => data.deckOf[id] === 'class');
+
+  const answered = applyAction(state, { type: 'worldChoice', seat: 2, cardId: theirCard }, data);
+  assert.ok(
+    !answered.state.players[2].hand.includes(theirCard),
+    'a Changing World card asks the whole table, so a player away from the turn still has to be able to answer',
+  );
+  assert.deepStrictEqual(
+    answered.state.turn.pending?.waiting,
+    [0, 1, 3],
+    'the game did not cross that player off the list of people it is waiting for',
+  );
+});

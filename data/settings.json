@@ -1,0 +1,48 @@
+{
+  "_note": "The knobs the team turns while playtesting. The app reads these as the defaults for a new game and every one of them can be changed in the room settings before the first turn.",
+  "players": 4,
+  "starsToWin": 3,
+  "startingHand": [
+    "class",
+    "research",
+    "social"
+  ],
+  "projectSizes": {
+    "kate": {
+      "label": "Kate's numbers",
+      "scale": 1.0,
+      "blurb": "The project cards exactly as written."
+    },
+    "balanced": {
+      "label": "Kate's numbers, balanced mix",
+      "statScale": {
+        "iq": 1.0,
+        "eq": 0.5,
+        "fq": 0.6
+      },
+      "blurb": "IQ exactly as Kate wrote it, EQ halved and FQ at 60 percent, so what the projects ask for matches what the decks actually hand out."
+    },
+    "easier-eq": {
+      "label": "Kate's numbers, easier EQ",
+      "statScale": {
+        "iq": 1.0,
+        "eq": 0.5,
+        "fq": 1.0
+      },
+      "blurb": "IQ and FQ as written, EQ halved. The rules doc asks whether EQ should cost less, and this is that question as a setting."
+    },
+    "short": {
+      "label": "Short game",
+      "scale": 0.6,
+      "blurb": "Every project costs 60 percent as much."
+    }
+  },
+  "defaultProjectSize": "kate",
+  "rounding": "round",
+  "minimumPerStat": 1,
+  "reshuffleDiscards": true,
+  "maxRounds": 40,
+  "turnOrder": "clockwise",
+  "tieBreak": "shared",
+  "_tieBreak": "What happens when two players reach the last star on the same project. 'shared' means they both win, which is the winning together idea in the rules doc. 'finisher' gives it to whoever placed the last card."
+}

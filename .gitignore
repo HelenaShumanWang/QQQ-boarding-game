@@ -1,0 +1,52 @@
+# 3Q keeps nothing in here that a teammate needs, and a few things nobody
+# should ever commit. Kate's art in client/art is NOT ignored: it is meant to
+# be committed, and the repo is private so that it can be.
+
+# The playtest database, which is personal to whoever ran the games.
+# It holds tester password hashes and sign in tokens, so it stays out.
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# The real settings file, which holds the team password.
+# .env.example is committed; .env never is.
+.env
+.env.local
+.env.*.local
+
+# There are no dependencies in this project, but if anybody ever runs
+# npm install by accident, the result should not follow them into a commit.
+node_modules/
+package-lock.json
+npm-debug.log*
+.npm/
+
+# Scratch output: simulator runs, log exports, screenshots in progress.
+/tmp/
+*.csv
+!docs/*.csv
+
+# Things editors and operating systems leave behind.
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+!.vscode/settings.json
+
+# Python leftovers from the art pipeline.
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build and cache folders that no part of this project produces,
+# listed so that a tool somebody adds later does not surprise anybody.
+dist/
+build/
+.cache/
+coverage/
