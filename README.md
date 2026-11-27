@@ -1,0 +1,239 @@
+# 3Q
+
+A board game about college life by **Kate Morgan, Shuman Wang, Yuanzhe Dong and
+Xi Liu**, made for Stanford CS 498D. Art by Kate Morgan.
+
+This repo is the web app version. Four players, one device or four, pass-and-play
+round a table or online in a room with a four letter code. You draw from the
+Class, Research and Social decks, pour cards into the project beside you, and
+finish it together with the neighbour who shares it. Both of you take a gold
+star. First to three stars wins.
+
+## Please read this first
+
+**This repo is private because it holds Kate's artwork**, cut out of her print
+sheet and committed in `client/art`. Keep it private.
+
+* Do not deploy this to Vercel, Netlify, GitHub Pages, Render, or any other
+  public host.
+* Do not copy `client/art` or `art-source` into a public repo, a public Slack,
+  or a shared drive that is open to the web.
+* The pages carry `noindex, nofollow`, but that is a polite request to search
+  engines and not a lock. The only real protection is not putting it online.
+
+Running it on your own laptop for the four of you is exactly what it is for.
+There is one way to let somebody far away join, and it is written up below.
+
+## Screenshot
+
+> _Screenshot goes here. Start the app, play a turn, and drop a picture of the
+> table at `docs/screenshot.png`, then swap this block for `![The 3Q
+> table](docs/screenshot.png)`._
+
+## Run it
+
+You need [Node](https://nodejs.org) version 22.5 or newer. Nothing else.
+
+```sh
+node server/index.js
+```
+
+Open the link it prints, which is `http://localhost:3000`.
+
+That is all. There is nothing to install, no build step and no `npm install`.
+The app has zero dependencies: it is Node's own `node:http`, `node:sqlite` and
+`node:crypto`, plain JavaScript modules the browser reads straight off disk, and
+Kate's art as image files. If you prefer, `npm start` runs the same line.
+
+To use a different port, run `PORT=4000 node server/index.js`.
+
+## Four people on the same wifi
+
+When the server starts it prints two addresses:
+
+```
+3Q is running.
+  On this computer:   http://localhost:3000
+  On the same wifi:   http://192.168.1.24:3000
+```
+
+Everyone on the same wifi opens that second address on their phone or laptop.
+Then:
+
+1. Everybody signs in. A playtester uses `tester1` to `tester4` with the team
+   password. Anybody else can just type a name and leave the password empty.
+2. One person taps **Play online** and then **Make a new room**. They get a four
+   letter code like `KQTR`.
+3. Everybody else taps **Play online**, types the code and joins.
+4. Any seat still empty at the start can be filled with a bot, so three friends
+   and a bot is a real game.
+
+Room codes never use the letters I or O, because somebody always reads them out
+loud across a table.
+
+If the second address does not appear, or nobody can reach it, your wifi is
+probably blocking devices from seeing each other. Guest networks and some campus
+wifi do this. Use a phone hotspot instead, or use the tunnel below.
+
+## A playtest with somebody far away
+
+For a remote session, use a free Cloudflare quick tunnel. It needs no account.
+Start the app first, then in a second terminal:
+
+```sh
+cloudflared tunnel --url http://localhost:3000
+```
+
+It prints a temporary web address that looks like
+`https://something-random-words.trycloudflare.com`. Send that to your
+playtesters and they can all join from wherever they are.
+
+Two things to keep in mind:
+
+* **Anyone who has that link can open the app and see Kate's art.** The link is
+  long and random, so it is not going to be stumbled on, but it is not a
+  password either. Share it with your playtesters and nobody else.
+* **Stop the tunnel when the session ends.** Press Control C in that terminal.
+  The address dies with it and a new one is made next time.
+
+If you want the link itself to need the team password, set `GUESTS=off` before
+starting the app. Then the only way in is a `tester` account.
+
+## Signing in
+
+| Who | Name | Password |
+| --- | --- | --- |
+| Playtesters | `tester1`, `tester2`, `tester3`, `tester4` | the team password |
+| Everybody else | any name they like | leave it empty |
+
+All four tester accounts share one password. It comes from the
+`PLAYTEST_PASSWORD` setting. If you never set one, the app falls back to a
+built in default that is written down in `server/auth.js`, which is fine for a
+private repo and a kitchen table, and not fine for a tunnel.
+
+To set your own, copy the example file and start the app with it:
+
+```sh
+cp .env.example .env          # then edit .env and put a real password in it
+node --env-file=.env server/index.js
+```
+
+The app prints **where** the password came from when it starts, and never prints
+the password itself, so a screenshot of a playtest gives nothing away.
+
+The four accounts appear on their own the first time the app runs. There is no
+sign up, no email and no reset. If you forget the password, change
+`PLAYTEST_PASSWORD`, delete `playtest.db` and start again, which also throws away
+the games recorded in it, so export the log first if you want to keep it.
+
+## The playtest log
+
+Every game writes itself down: who played, how many rounds, which projects got
+finished, how much got wasted, and which of IQ, EQ or FQ a project was still
+waiting on when the last card went in. That last one is the number the balance
+argument turns on.
+
+Read it at `http://localhost:3000/logs` while the app is running. It asks for
+the team password. You can also pull it out as a spreadsheet:
+
+```
+http://localhost:3000/api/logs.csv?table=games
+http://localhost:3000/api/logs.csv?table=turns
+http://localhost:3000/api/logs.csv?table=projects
+```
+
+Everything lives in `playtest.db`, a single SQLite file next to the server. Copy
+it, mail it, open it in any SQLite tool. It is not committed, so each of you has
+your own.
+
+## The balance simulator
+
+This plays thousands of games with bots using the real rules, and reports how
+many of them actually ended.
+
+```sh
+node tools/simulate.js
+```
+
+It takes about half a minute and prints one row per project size setting. For
+more games per setting, or one row per game as a spreadsheet:
+
+```sh
+node tools/simulate.js --games 500
+node tools/simulate.js --csv runs.csv
+```
+
+**What the numbers say is written up in [docs/balance.md](docs/balance.md).**
+The short version is that Kate's numbers as written finish about one game in
+ten, because the decks hand out far more IQ than EQ or FQ while the projects ask
+for a roughly even split. That file has the tables, the settings that fix it,
+and which flags of the simulator work today.
+
+## The tests
+
+Sixty five tests cover the rules engine. They need no server and no browser.
+
+```sh
+node --test
+```
+
+One file at a time also works, which is the quick way to stay put while you
+change something:
+
+```sh
+node --test test/rules.test.js
+node --test test/rules.test.js --test-name-pattern "Trade Day"
+```
+
+Note that `node --test test/` does not work on this build of Node. Use
+`node --test` on its own, or name the files. There is more in
+[test/README.md](test/README.md).
+
+## Rebuilding the art
+
+**You almost certainly do not need to do this.** The finished art is committed in
+`client/art`, so the app just works.
+
+You only need it if Kate sends a new PDF. Drop it in at
+`art-source/3Q_all_cards.pdf` and run:
+
+```sh
+python3 tools/art/build_art.py
+```
+
+That needs poppler (for `pdfimages`), Pillow and numpy, which is the one place
+in this project that wants something installed. How it works, and what it does
+to Kate's cards, is in [docs/art.md](docs/art.md).
+
+If Kate can export blank frames with no words printed on them straight out of
+Canva, those are better than anything this script can produce. See
+[docs/art.md](docs/art.md) for how to drop them in.
+
+## What is in the repo
+
+```
+data/              the card text and all the numbers, as JSON
+                   edit these and the game changes, no code involved
+shared/engine/     the rules, as pure functions with no screen and no network
+                   the browser, the server and the simulator all run this
+server/            the web server, the online rooms and the playtest log
+client/            the app itself, served as plain modules with no build step
+  art/             Kate's artwork, cut out of her print sheet. Keep private.
+tools/
+  simulate.js      the balance simulator
+  art/             the pipeline that turns Kate's PDF into client/art
+test/              the tests for the rules engine
+docs/              these documents
+art-source/        Kate's original print PDF. Keep private.
+playtest.db        the games you have played. Not committed.
+```
+
+## More reading
+
+* [docs/rules.md](docs/rules.md) how the game plays, and the questions the rules
+  doc left open
+* [docs/balance.md](docs/balance.md) what the simulator found, and what it means
+  for the design
+* [docs/art.md](docs/art.md) how Kate's PDF becomes the art in the app
+* [docs/protocol.md](docs/protocol.md) how the pieces talk to each other, for
+  whoever touches the code next
