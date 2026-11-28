@@ -51,6 +51,39 @@ async function boot() {
   menu();
 }
 
+/**
+ * Could this browser take part in an online room, if one existed?
+ *
+ * An online room would keep the game in the artifact's shared store, and
+ * claude.ai only lets some viewers write there: the owner, people invited as
+ * editors, and members of the owning organization. Somebody who opened a
+ * public link from outside it can read but never write, and no amount of code
+ * changes that. So before anyone builds online rooms, this asks the question
+ * and shows the answer, because it has to be answered on a playtester's own
+ * machine rather than on ours.
+ */
+async function checkOnlineAbility() {
+  const panel = document.querySelector('.playtest-note');
+  if (!panel) return;
+  let verdict = null;
+  try {
+    const user = await window.claude?.use?.('user');
+    verdict = (await user?.can?.('data.write')) ?? null;
+  } catch {
+    verdict = null;
+  }
+  // Only say something once there is something to say.
+  if (verdict === null) return;
+  const line = el('p', 'small');
+  line.innerHTML = verdict
+    ? 'Online rooms are not built yet. Good news though: this account <b>could</b> '
+      + 'play in one. Worth saying so in your feedback.'
+    : 'Online rooms are not built yet, and this account <b>could not</b> play in one '
+      + 'even once they are, because it can open the page but not write to it. '
+      + 'Please say so in your feedback, it decides whether they get built at all.';
+  panel.append(line);
+}
+
 /* ------------------------------------------------------------------ menu */
 
 function menu() {
@@ -90,6 +123,7 @@ function menu() {
     'Try it once at Kate’s numbers and once at the short game, which you pick on the next screen. '
     + 'They play very differently and that difference is the thing under test.'));
   screen.append(note);
+  void checkOnlineAbility();
 
   const foot = el('footer', 'menu-foot');
   foot.append(el('span', 'credit',
