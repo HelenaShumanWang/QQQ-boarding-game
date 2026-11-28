@@ -73,7 +73,7 @@ function menu() {
   cards.append(choice('How to play',
     'Start here. A short walk through one turn, on a real game. Two minutes.', tutorial));
   cards.append(choice('Play a game against three bots',
-    'On your own, about five minutes. The quickest way to feel how a whole game goes.',
+    'On your own. How long it takes is set by the project size you pick next, and whether a game can be finished at all is the thing being tested.',
     () => setup(true)));
   cards.append(choice('Pass and play with friends',
     'Four of you around one device, taking turns. The screen covers up between turns so nobody sees your hand.',

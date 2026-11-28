@@ -478,7 +478,13 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     if (event.type === 'turnSkipped') return banner(`${view.players[event.seat].name} sits this one out.`);
     if (event.type === 'deckEmpty') return banner(`The ${DECK_LABEL[event.deck]} deck is empty.`);
     if (event.type === 'cardDiscarded' && event.reason === 'worthNothing') {
-      return banner(`${data.cardById[event.cardId].title}. Worth nothing, so it goes to the discard pile.`);
+      // "Worth nothing" on its own reads as nothing happened, and for the two
+      // cards that cost you your next turn that is the opposite of the truth.
+      // The card goes straight to the pile, so this line is the only chance
+      // anybody gets to read what it said.
+      const card = data.cardById[event.cardId];
+      const says = card.note ? ` ${card.note}.` : '';
+      return banner(`${card.title}.${says} It scores nothing, so it goes to the discard pile.`, says ? 4200 : 2600);
     }
     if (event.type === 'traded') {
       return banner(`${view.players[event.seats[0]].name} and ${view.players[event.seats[1]].name} swapped a card.`);
@@ -581,6 +587,8 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     const pending = view.turn.pending;
     if (!pending) {
       if (view.over) return showGameOver();
+      // A panel the player opened is theirs to close.
+      if (modalOwner === 'panel') return;
       return closeModal();
     }
 
@@ -624,6 +632,12 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     }
   }
 
+  // Whether what is on screen is a question the game is asking, or a panel
+  // the player opened themselves. Every repaint runs openQuestion(), and with
+  // three bots repainting every 800ms that shut Help and Menu about half a
+  // second after they were opened.
+  let modalOwner = null;
+
   function modalShell() {
     el.modal.hidden = false;
     const box = document.createElement('div');
@@ -633,6 +647,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
   }
 
   function closeModal() {
+    modalOwner = null;
     el.modal.hidden = true;
     el.modal.replaceChildren();
   }
@@ -732,6 +747,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
 
   function showHelp() {
     const box = modalShell();
+    modalOwner = 'panel';
     box.innerHTML = `
       <h2>How a turn goes</h2>
       <p class="sheet-note">First draw. Tap one of the three decks in the middle: Class, Research or Social. The card goes into your hand, unless it is worth nothing, in which case it is read out and thrown away.</p>
@@ -748,6 +764,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
 
   function openMenu() {
     const box = modalShell();
+    modalOwner = 'panel';
     const h = document.createElement('h2');
     h.textContent = 'Menu';
     const list = document.createElement('div');
@@ -772,6 +789,11 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
    * In pass and play the device travels round the table, so between turns the
    * screen covers itself and waits for the next person to say they have it.
    */
+  // Turns that vanished while the screen was covered. Banners replace one
+  // another, so replaying every held event would show only the last one;
+  // a turn nobody saw happen is the one thing that has to be said out loud.
+  let skippedWhileCovered = [];
+
   function maybeCurtain() {
     if (!passAndPlay || view.over) return false;
     const next = nextActor();
@@ -799,7 +821,14 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       el.curtain.hidden = true;
       showing = next;
       picked.clear();
+      const missed = [...new Set(skippedWhileCovered)];
+      skippedWhileCovered = [];
       render();
+      if (missed.length) {
+        const names = missed.map((s) => view.players[s].name);
+        const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+        banner(`${who} sat that one out.`, 4200);
+      }
     });
     go.className = 'primary';
     wrap.append(h, note, stars, go);
@@ -837,6 +866,11 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       if (first) render(events);
       else if (passAndPlay && maybeCurtain()) {
         // The screen is covered, so draw the new state underneath it quietly.
+        // A skipped turn still has to be remembered: otherwise the device
+        // simply jumps a player and the next one is never told why.
+        for (const event of events) {
+          if (event.type === 'turnSkipped') skippedWhileCovered.push(event.seat);
+        }
         render([]);
       } else {
         render(events);

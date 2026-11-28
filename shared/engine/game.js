@@ -326,7 +326,9 @@ function doDraw(s, data, deck, events) {
     note(s, `${player.name} drew ${card.title}, which is worth nothing and goes to the discard pile.`);
   } else {
     player.hand.push(id);
-    note(s, `${player.name} drew ${card.title}.`);
+    // Only they may read this. A card that is announced to the table, like
+    // one worth nothing or a Changing World card, is logged openly above.
+    note(s, `${player.name} drew ${card.title}.`, seat);
   }
 
   // A class card they already owe from "sleep through class" is paid now.
@@ -736,6 +738,7 @@ function endTurn(s, data, events) {
  */
 export function viewFor(state, seat) {
   const view = clone(state);
+  view.log = view.log.filter((line) => line.only === undefined || line.only === seat);
   view.players = view.players.map((p) => (p.seat === seat
     ? p
     : { ...p, hand: [], handCount: p.hand.length }));
@@ -810,8 +813,18 @@ export function legalActions(s, seat, data) {
 
 /* ----------------------------------------------------------------- helpers */
 
-function note(s, text) {
-  s.log.push({ round: s.round, seat: s.turn.seat, text });
+/**
+ * @param {GameState} s
+ * @param {string} text
+ * @param {number} [only] the one seat allowed to read this line. The log is
+ *   shown in the menu, and in a pass and play game the menu is open to
+ *   whoever is holding the device, so a line naming a card somebody drew
+ *   hands them the very thing the curtain is there to hide.
+ */
+function note(s, text, only) {
+  const line = { round: s.round, seat: s.turn.seat, text };
+  if (only !== undefined) line.only = only;
+  s.log.push(line);
   if (s.log.length > 400) s.log.shift();
 }
 
