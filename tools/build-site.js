@@ -128,6 +128,7 @@ function page() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7d6c1">
+<meta name="color-scheme" content="light">
 <!-- The artwork is the team's own and is not meant to be found by strangers.
      This asks search engines to leave the page out of their indexes. It is a
      request they honour, not a lock: anybody with the address can still open

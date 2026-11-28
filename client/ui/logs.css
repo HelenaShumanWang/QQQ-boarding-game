@@ -27,26 +27,7 @@
    it, the same bargain style.css strikes. The blush at the top has to come
    most of the way down with it, because board pink keeps its daylight value
    and would otherwise sit over the page like a lamp. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --logs-panel: rgba(255, 253, 248, 0.07);
-    --logs-tile: rgba(255, 253, 248, 0.1);
-    --logs-soft: rgba(255, 253, 248, 0.08);
-    --logs-pick: rgba(255, 253, 248, 0.18);
-    --logs-hover: rgba(255, 253, 248, 0.14);
-    --logs-stripe: rgba(255, 253, 248, 0.05);
-    --logs-wash: color-mix(in srgb, var(--board-pink) 14%, transparent);
-  }
-}
-:root[data-theme='dark'] {
-  --logs-panel: rgba(255, 253, 248, 0.07);
-  --logs-tile: rgba(255, 253, 248, 0.1);
-  --logs-soft: rgba(255, 253, 248, 0.08);
-  --logs-pick: rgba(255, 253, 248, 0.18);
-  --logs-hover: rgba(255, 253, 248, 0.14);
-  --logs-stripe: rgba(255, 253, 248, 0.05);
-  --logs-wash: color-mix(in srgb, var(--board-pink) 14%, transparent);
-}
+/* No dark mode here either: see the note in client/style.css. */
 
 /* The wash sits at the top of the page and scrolls away with it. Pinning it to
    the window instead leaves a visible seam partway down a long page. */
