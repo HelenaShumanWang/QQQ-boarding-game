@@ -854,18 +854,24 @@ p { margin: 0; }
 .stage { container-type: inline-size; }
 
 /* Wide enough for the whole board: the two near projects stay on it. */
-@media (min-width: 880px) and (min-height: 700px) {
+@media (min-width: 880px) {
   :root { --card-w: 118px; }
 }
 
-/* Narrow or short: the board keeps the far half of the table, and the two
-   projects you can reach move into their own row where they are big enough
-   to read and to drop a card onto with a thumb. */
-@media (max-width: 879px), (max-height: 699px) {
+/* Narrow: the board keeps the far half of the table, and the two projects
+   you can reach move into their own row where they are big enough to read
+   and to drop a card onto with a thumb.
+ *
+ * On width alone, not on height as well. A short window was being given the
+ * phone layout, and a row of projects 251px tall is the one thing a short
+ * window has no room for: on a plain 1366x768 laptop, which leaves about
+ * 657px, the row overlapped the player's own cards by 53px and the board
+ * was pushed off the top. Wide and short now keeps the board, smaller, with
+ * everything on it, and any project can be tapped to be read. */
+@media (max-width: 879px) {
   .stage { width: min(100%, 420px); }
-  /* Only the copies on the board are hidden. The two in the rail below are
-     the same markup, which is how they keep every behaviour they had. */
-  .stage .slot-sw, .stage .slot-se { display: none; }
+  /* There is no room beside a narrow board for the three names, so they go
+     into a row of their own above it. This holds at any height. */
   .seat-w .seat-label, .seat-e .seat-label, .seat-n .seat-label { display: none; }
   .seat-strip {
     display: flex;
@@ -874,6 +880,17 @@ p { margin: 0; }
     gap: 0.35rem;
     width: 100%;
   }
+}
+
+/* The row of reachable projects costs about 260px of height on top of the
+ * board, the name row and the hand, so it only goes in where there is room:
+ * below roughly 700px there is not, and it simply lay over the player's own
+ * cards. Short screens keep both projects on the board instead, where they
+ * are small but whole, and a tap opens either of them to be read. */
+@media (max-width: 879px) and (min-height: 700px) {
+  /* Only the copies on the board are hidden. The two in the rail below are
+     the same markup, which is how they keep every behaviour they had. */
+  .stage .slot-sw, .stage .slot-se { display: none; }
   .near-rail {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 146px));
