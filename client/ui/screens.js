@@ -89,7 +89,7 @@ export function settingsBlock(data, current, onChange, editable = true) {
   }));
 
   const stars = document.createElement('label');
-  stars.innerHTML = '<div><b>Stars needed to win</b><small>Kate drew three slots on the board, so three is the number the board expects.</small></div>';
+  stars.innerHTML = '<div><b>Stars needed to win</b><small>The board has three slots on each player\u2019s bar, so three is what it expects.</small></div>';
   const starInput = document.createElement('input');
   starInput.type = 'number';
   starInput.min = '1';
@@ -133,7 +133,7 @@ export function showSetup(root, { data, go, onStart, remembered }) {
   const node = screen(root, 't-setup');
   node.querySelector('[data-go]').addEventListener('click', () => go('menu'));
 
-  const defaults = remembered ?? ['Kate', 'Shuman', 'Yuanzhe', 'Xi'];
+  const defaults = remembered ?? ['Player 1', 'Player 2', 'Player 3', 'Player 4'];
   const names = node.querySelector('#names');
   const inputs = [];
   for (let i = 0; i < 4; i += 1) {

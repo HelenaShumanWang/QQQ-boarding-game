@@ -99,13 +99,14 @@ function menu() {
   }
   note.append(list);
   note.append(el('p', 'small',
-    'Try it once at Kate’s numbers and once at the short game, which you pick on the next screen. '
+    'Try it once on Full year and once on Short game, which you pick on the next screen. '
     + 'They play very differently and that difference is the thing under test.'));
   screen.append(note);
 
   const foot = el('footer', 'menu-foot');
   foot.append(el('span', 'credit',
-    'A game by Kate Morgan, Shuman Wang, Yuanzhe Dong and Xi Liu, for Stanford CS 498D. Art by Kate Morgan.'));
+    'A board game about college life, made for Stanford CS 498D. '
+    + 'The artwork is original. Please keep this link and the art inside the team.'));
   const spare = unsentCount();
   if (spare > 0) {
     const row = el('p', 'credit');
@@ -150,7 +151,9 @@ function setup(withBots) {
 
   let remembered = null;
   try { remembered = JSON.parse(localStorage.getItem(NAMES_KEY) ?? 'null'); } catch { /* fine */ }
-  const fallback = withBots ? ['You', 'Mo', 'Ada', 'Ren'] : (remembered ?? ['Kate', 'Shuman', 'Yuanzhe', 'Xi']);
+  const fallback = withBots
+    ? ['You', 'Mo', 'Ada', 'Ren']
+    : (remembered ?? ['Player 1', 'Player 2', 'Player 3', 'Player 4']);
 
   const grid = el('div', 'field-grid');
   const inputs = [];
