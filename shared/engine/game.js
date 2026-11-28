@@ -96,8 +96,21 @@ export function createGame({ data, seed, players, settings = {} }) {
   // "Each player starts with one card from every type of experience."
   for (const player of state.players) {
     for (const deck of rules.startingHand) {
-      const id = drawPlain(state, data, /** @type {DeckName} */ (deck));
-      if (id) player.hand.push(id);
+      // A card worth nothing is read out and thrown away when it is drawn.
+      // Dealt into an opening hand instead, it never says its own words and
+      // there is no way to be rid of it: one sat in a hand from round 3 to
+      // round 37. Deal past them; they are out of the game like any other.
+      for (let tries = 0; tries < 60; tries += 1) {
+        const id = drawPlain(state, data, /** @type {DeckName} */ (deck));
+        if (!id) break;
+        const card = data.cardById[id];
+        if (card.iq === 0 && card.eq === 0 && card.fq === 0) {
+          state.decks[deck].discard.push(id);
+          continue;
+        }
+        player.hand.push(id);
+        break;
+      }
     }
   }
 
@@ -422,7 +435,7 @@ function doCommit(s, data, action, events) {
   // "Choose which project you want to contribute to." One project per turn, so
   // finishing one does not let you start pouring cards into its replacement.
   if (s.turn.committedSlot !== null && s.turn.committedSlot !== action.slot) {
-    throw new Error('you already chose a project this turn');
+    throw new Error('You put cards into the other project this turn. One project per turn.');
   }
   const cardIds = action.cardIds ?? [];
   if (cardIds.length === 0) throw new Error('pick at least one card');
@@ -746,6 +759,7 @@ export function viewFor(state, seat) {
     view.decks[deck] = {
       draw: [],
       drawCount: state.decks[deck].draw.length,
+      discardCount: state.decks[deck].discard.length,
       discard: state.decks[deck].discard.slice(-1),
       discardCount: state.decks[deck].discard.length,
     };

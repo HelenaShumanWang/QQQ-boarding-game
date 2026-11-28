@@ -75,6 +75,7 @@ export function createCoach({ root, onDone }) {
   let index = 0;
   let bubble = null;
   let stopped = false;
+  let waiting = 0;
 
   const layer = document.createElement('div');
   layer.className = 'coach-layer';
@@ -86,20 +87,48 @@ export function createCoach({ root, onDone }) {
     if (!step) return finish();
     layer.replaceChildren();
 
+    // While the game is asking something, the coach gets out of the way
+    // altogether. Its bubble sat over the modal telling the player to do
+    // something the game would not accept, and its spotlight drew a large
+    // empty gold rectangle across the help text, which reads as a glitch.
+    const modal = root.querySelector('#modal');
+    if (modal && !modal.hidden) {
+      clearTimeout(waiting);
+      waiting = setTimeout(show, 300);
+      return;
+    }
+
     // On a phone the two projects you can reach are hidden on the board and
     // shown in a row below it, so a selector can match something nobody can
-    // see. Point at the one the player is actually looking at.
-    const target = step.at
-      ? [...root.querySelectorAll(step.at)].find((node) => node.offsetParent !== null) ?? null
-      : null;
-    const spot = document.createElement('div');
-    spot.className = 'coach-spot';
+    // see. Point at the ones the player is actually looking at.
+    const targets = step.at
+      ? [...root.querySelectorAll(step.at)].filter((node) => node.offsetParent !== null)
+      : [];
+    const target = targets[0] ?? null;
     if (target) {
-      const r = target.getBoundingClientRect();
+      // One ring around all of them. A step that says "the two projects
+      // beside you" used to light one and leave the other under the same
+      // shade as the two you cannot reach. Two rings cannot be drawn,
+      // because each one dims the whole screen around itself and would
+      // cover the other's hole.
+      const box = targets.reduce((acc, node) => {
+        const r = node.getBoundingClientRect();
+        return {
+          left: Math.min(acc.left, r.left), top: Math.min(acc.top, r.top),
+          right: Math.max(acc.right, r.right), bottom: Math.max(acc.bottom, r.bottom),
+        };
+      }, { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
+      // If holding them all would light up most of the screen, the ring has
+      // stopped pointing at anything. Fall back to the first.
+      const wide = (box.right - box.left) * (box.bottom - box.top)
+        > window.innerWidth * window.innerHeight * 0.55;
+      const r = wide ? target.getBoundingClientRect() : box;
+      const spot = document.createElement('div');
+      spot.className = 'coach-spot';
       spot.style.left = `${r.left - 8}px`;
       spot.style.top = `${r.top - 8}px`;
-      spot.style.width = `${r.width + 16}px`;
-      spot.style.height = `${r.height + 16}px`;
+      spot.style.width = `${(r.right ?? r.left + r.width) - r.left + 16}px`;
+      spot.style.height = `${(r.bottom ?? r.top + r.height) - r.top + 16}px`;
       layer.append(spot);
     }
 
@@ -175,8 +204,18 @@ export function createCoach({ root, onDone }) {
     const edge = 12;
 
     if (!target) {
-      node.style.left = `${clamp((W - w) / 2, edge, W - w - edge)}px`;
-      node.style.top = `${clamp(H - h - H * 0.12, edge, H - h - edge)}px`;
+      // The last step points at nothing, and parking it near the bottom put
+      // it across the top of the player's own cards. Centre it, then step up
+      // if that still lands on the hand.
+      const hand = root.querySelector('.hand');
+      const box = hand && hand.offsetParent !== null ? hand.getBoundingClientRect() : null;
+      const left = clamp((W - w) / 2, edge, W - w - edge);
+      let top = clamp((H - h) / 2, edge, H - h - edge);
+      if (box && box.width > 0 && top + h > box.top) {
+        top = clamp(box.top - h - pad, edge, H - h - edge);
+      }
+      node.style.left = `${left}px`;
+      node.style.top = `${top}px`;
       return;
     }
 
@@ -194,10 +233,21 @@ export function createCoach({ root, onDone }) {
 
     const onScreen = (c) => c.left >= edge && c.top >= edge
       && c.left + w <= W - edge && c.top + h <= H - edge;
-    const clear = (c) => c.left + w <= r.left || c.left >= r.right
-      || c.top + h <= r.top || c.top >= r.bottom;
+    const misses = (c, box) => c.left + w <= box.left || c.left >= box.right
+      || c.top + h <= box.top || c.top >= box.bottom;
+    const clear = (c) => misses(c, r);
 
-    const pick = candidates.find((c) => onScreen(c) && clear(c))
+    // Your own cards and the projects within reach are what the walk through
+    // is talking about, so sitting on them is nearly as bad as sitting on the
+    // thing being pointed at. Best effort: if nowhere misses all of them, the
+    // rule that it must never cover its own target still holds.
+    const alsoKeepClear = [...root.querySelectorAll('.near-rail .slot'), root.querySelector('.hand')]
+      .filter((n) => n && n.offsetParent !== null)
+      .map((n) => n.getBoundingClientRect())
+      .filter((box) => box.width > 0);
+
+    const pick = candidates.find((c) => onScreen(c) && clear(c) && alsoKeepClear.every((box) => misses(c, box)))
+      ?? candidates.find((c) => onScreen(c) && clear(c))
       ?? candidates.find(onScreen)
       ?? { left: clamp((W - w) / 2, edge, W - w - edge), top: clamp((H - h) / 2, edge, H - h - edge) };
 
@@ -211,6 +261,7 @@ export function createCoach({ root, onDone }) {
 
   function finish(how = 'skip') {
     stopped = true;
+    clearTimeout(waiting);
     layer.remove();
     onDone(how);
   }
@@ -227,6 +278,6 @@ export function createCoach({ root, onDone }) {
       }
     },
     refresh() { if (!stopped) show(); },
-    stop() { stopped = true; layer.remove(); },
+    stop() { stopped = true; clearTimeout(waiting); layer.remove(); },
   };
 }
