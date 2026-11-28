@@ -73,7 +73,10 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       .filter((n) => n.offsetParent !== null)
       .reduce((sum, n) => sum + n.offsetHeight + 10, 0);
     const room = stageWrap.getBoundingClientRect();
-    const size = Math.max(220, Math.min(room.width - padX, room.height - padY - taken, 760));
+    // 220 was a floor the board could not go under, so in a short window the
+    // column overflowed in both directions and the decks went off the top.
+    // Small and whole beats big and half off the screen.
+    const size = Math.max(150, Math.min(room.width - padX, room.height - padY - taken, 760));
     el.stage.style.width = `${Math.floor(size)}px`;
   }
   const watcher = new ResizeObserver(fitStage);
@@ -181,16 +184,21 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     }
   }
 
+  /** A pile with nothing to deal and nothing to reshuffle back in. */
+  function deckDead(deck) {
+    const pile = view.decks[deck];
+    if (!pile) return true;
+    const left = pile.drawCount ?? pile.draw.length;
+    return left === 0 && !(view.rules.reshuffleDiscards && (pile.discardCount ?? 0) > 0);
+  }
+
   function renderDecks() {
     const myTurn = view.turn.seat === showing && !view.over;
     const canDraw = myTurn && view.turn.phase === 'draw' && !view.turn.pending;
     for (const node of el.decks) {
       const deck = node.dataset.deck;
       const left = view.decks[deck].drawCount ?? view.decks[deck].draw.length;
-      // A pile is dead when it has nothing to deal and nothing to reshuffle.
-      // Lit and clickable, it took the turn's one draw and gave nothing back.
-      const spare = view.decks[deck].discardCount ?? 0;
-      const gone = left === 0 && !(view.rules.reshuffleDiscards && spare > 0);
+      const gone = deckDead(deck);
       node.disabled = !canDraw || gone;
       node.classList.toggle('can-draw', canDraw && !gone);
       node.setAttribute('aria-label',
@@ -323,6 +331,21 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       return;
     }
     if (view.turn.phase === 'draw') {
+      // Every pile dead and every pile disabled is a screen with no move on
+      // it at all. The rules are fine with this: reaching for an empty deck
+      // ends the draw step, which is how the bots get past it. Greying the
+      // dead piles out took away the only way a person could say so, and
+      // with the discards switched off the game simply stopped, with no
+      // button, no explanation and no end.
+      if (Object.keys(view.decks).every(deckDead)) {
+        el.handTitle.textContent = 'Every deck is empty. There is nothing left to draw.';
+        const on = button('Carry on without a card', () => {
+          send({ type: 'drawCard', seat: showing, deck: Object.keys(view.decks)[0] });
+        });
+        on.className = 'go';
+        el.handActions.append(on);
+        return;
+      }
       el.handTitle.textContent = 'Pick a deck and draw a card';
       return;
     }
@@ -340,9 +363,15 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
         el.handActions.append(end);
         return;
       }
+      // A finger cannot drag a card onto a project, so leading with that on a
+      // touch screen tells most phone players to do the one thing that will
+      // not work.
+      const touch = window.matchMedia?.('(pointer: coarse)').matches;
       el.handTitle.textContent = picked.size
         ? `${picked.size} card${picked.size === 1 ? '' : 's'} picked. Now tap a project.`
-        : 'Drag a card onto a project, or tap a card then a project';
+        : touch
+          ? 'Tap a card, then tap a project'
+          : 'Drag a card onto a project, or tap a card then a project';
 
       if (picked.size) {
         const clear = button('Put them back', () => {
@@ -385,14 +414,18 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
 
   function tapSlot(index) {
     const slot = view.slots[index];
-    // The two projects across the board are painted at about four pixels on
-    // a phone and tapping them did nothing at all, so there was no way to
-    // see what your neighbours needed. Any project you cannot play into now
-    // opens to be read.
-    if (slot?.projectId && (!canCommitNow() || !reachableSlots().includes(index))) {
-      return showProject(index);
+    const chosen = view.turn.committedSlot;
+    // Not just the two across the board. The other project beside you, once
+    // this turn's project is chosen, is also one you cannot play into: it
+    // stopped showing the dashed outline but still answered a tap with
+    // "Pick a card first", and then refused the card. Anything you cannot
+    // play into opens to be read instead.
+    const playable = canCommitNow() && reachableSlots().includes(index)
+      && (chosen === null || chosen === undefined || chosen === index);
+    if (!playable) {
+      if (slot?.projectId) showProject(index);
+      return;
     }
-    if (!canCommitNow() || !reachableSlots().includes(index)) return;
     if (picked.size === 0) {
       banner('Pick a card first, then tap the project again.');
       return;
@@ -752,7 +785,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     else if (champs.length > 1) h.textContent = `${names(champs)} win together`;
     else if (view.ranOut && view.leaders?.length) {
       h.textContent = `Nobody reached ${view.rules.starsToWin} stars`;
-    } else h.textContent = 'Nobody reached three stars';
+    } else h.textContent = `Nobody reached ${view.rules.starsToWin} stars`;
 
     const stars = document.createElement('div');
     stars.className = 'winner-stars';
@@ -809,6 +842,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     modalOwner = 'panel';
     box.innerHTML = `
       <h2>How a turn goes</h2>
+      <p class="sheet-note">Every card is worth some IQ, EQ and FQ: what you know, how you get on with people, and how you handle money. Projects ask for all three, which is why no one deck will finish one.</p>
       <p class="sheet-note">First draw. Tap one of the three decks in the middle: Class, Research or Social. The card goes into your hand, unless it is worth nothing, in which case it is read out and thrown away.</p>
       <p class="sheet-note">Then work. Pick one of the two projects beside you and put in as many cards as you like. You and the player on the other side of that project are building it together, so anything either of you adds counts.</p>
       <p class="sheet-note">When a project has all the IQ, EQ and FQ it asked for, you both take a gold star. First to ${view.rules.starsToWin} stars wins.</p>

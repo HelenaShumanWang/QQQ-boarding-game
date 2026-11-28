@@ -277,7 +277,9 @@ export function createCoach({ root, onDone }) {
         setTimeout(show, 650);
       }
     },
-    refresh() { if (!stopped) show(); },
+    // After the frame, so the ring is measured against the layout that the
+    // resize actually produced rather than the one being left behind.
+    refresh() { if (!stopped) requestAnimationFrame(show); },
     stop() { stopped = true; clearTimeout(waiting); layer.remove(); },
   };
 }
