@@ -51,39 +51,6 @@ async function boot() {
   menu();
 }
 
-/**
- * Could this browser take part in an online room, if one existed?
- *
- * An online room would keep the game in the artifact's shared store, and
- * claude.ai only lets some viewers write there: the owner, people invited as
- * editors, and members of the owning organization. Somebody who opened a
- * public link from outside it can read but never write, and no amount of code
- * changes that. So before anyone builds online rooms, this asks the question
- * and shows the answer, because it has to be answered on a playtester's own
- * machine rather than on ours.
- */
-async function checkOnlineAbility() {
-  const panel = document.querySelector('.playtest-note');
-  if (!panel) return;
-  let verdict = null;
-  try {
-    const user = await window.claude?.use?.('user');
-    verdict = (await user?.can?.('data.write')) ?? null;
-  } catch {
-    verdict = null;
-  }
-  // Only say something once there is something to say.
-  if (verdict === null) return;
-  const line = el('p', 'small');
-  line.innerHTML = verdict
-    ? 'Online rooms are not built yet. Good news though: this account <b>could</b> '
-      + 'play in one. Worth saying so in your feedback.'
-    : 'Online rooms are not built yet, and this account <b>could not</b> play in one '
-      + 'even once they are, because it can open the page but not write to it. '
-      + 'Please say so in your feedback, it decides whether they get built at all.';
-  panel.append(line);
-}
-
 /* ------------------------------------------------------------------ menu */
 
 function menu() {
@@ -93,19 +60,31 @@ function menu() {
   const head = el('header', 'menu-head');
   head.append(el('h1', 'wordmark', '3Q'));
   head.append(el('p', 'tagline',
-    'Build your IQ, EQ and FQ, then finish projects with the people beside you. Nobody wins alone.'));
+    'A board game about college life. Draw from Class, Research and Social to build your '
+    + 'IQ, EQ and FQ, then spend them finishing projects with the players either side of you. '
+    + 'Every project takes two of you, so nobody wins alone. First to three gold stars.'));
   screen.append(head);
 
+  // In the order somebody meets the game: learn a turn, play a whole one on
+  // your own, then get three friends round a table. Putting four player mode
+  // first asks a newcomer to find three other people before they know what
+  // the game is.
   const cards = el('div', 'menu-cards');
-  cards.append(choice('Pass and play', 'Four of you, one device. The screen covers up between turns.', () => setup(false)));
-  cards.append(choice('Play against three bots', 'On your own. The quickest way to see a whole game.', () => setup(true)));
-  cards.append(choice('How to play', 'A short walk through one turn, on a real game. Two minutes.', tutorial));
+  cards.append(choice('How to play',
+    'Start here. A short walk through one turn, on a real game. Two minutes.', tutorial));
+  cards.append(choice('Play a game against three bots',
+    'On your own, about five minutes. The quickest way to feel how a whole game goes.',
+    () => setup(true)));
+  cards.append(choice('Pass and play with friends',
+    'Four of you around one device, taking turns. The screen covers up between turns so nobody sees your hand.',
+    () => setup(false)));
   screen.append(cards);
 
   const note = el('section', 'playtest-note');
   note.append(el('h2', null, 'If you are here to playtest'));
   note.append(el('p', null,
-    'Play a game or two, then write what you noticed in the shared doc. The things the team is stuck on:'));
+    'The quickest way in is the walk through, then one game against the bots. '
+    + 'After that, the things the team is stuck on:'));
   const list = document.createElement('ul');
   for (const line of [
     'Did the game end, and did it take too long or too little?',
@@ -123,7 +102,6 @@ function menu() {
     'Try it once at Kate’s numbers and once at the short game, which you pick on the next screen. '
     + 'They play very differently and that difference is the thing under test.'));
   screen.append(note);
-  void checkOnlineAbility();
 
   const foot = el('footer', 'menu-foot');
   foot.append(el('span', 'credit',
