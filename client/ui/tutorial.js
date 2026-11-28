@@ -12,7 +12,7 @@ const STEPS = [
     id: 'board',
     at: '.deck-tray',
     title: 'This is the table',
-    body: 'You are at the bottom. The three decks in the middle are Class in green, Research in blue and Social in purple. A project sits between you and each neighbour.',
+    body: 'This is a real game against three bots, not a demonstration, so everything you do here counts. You are at the bottom. The three decks in the middle are Class in green, Research in blue and Social in purple. A project sits between you and each neighbour.',
     next: 'Show me a turn',
   },
   {
@@ -52,17 +52,24 @@ const STEPS = [
   },
   {
     id: 'done',
-    at: '.stage',
+    at: null,
     title: 'That is the whole game',
-    body: 'Keep playing against the bots for as long as you like, or go back and start a real one.',
-    next: 'Finish',
+    body: 'You know everything you need. This game is still going, so you can play it out against the bots, or start a fresh one and choose who is playing.',
+    // Finishing the walk through used to leave you standing in the middle of
+    // a game nobody asked you whether you wanted. Now it asks.
+    choices: [
+      { label: 'Finish this game', kind: 'stay' },
+      { label: 'Choose who to play with', kind: 'restart', primary: true },
+    ],
   },
 ];
 
 /**
  * @param {object} options
  * @param {HTMLElement} options.root
- * @param {() => void} options.onDone
+ * @param {(how: 'stay'|'restart'|'skip') => void} options.onDone
+ *   'stay' to carry on with this game, 'restart' to go and pick a real one,
+ *   'skip' when somebody closed the walk through part way.
  */
 export function createCoach({ root, onDone }) {
   let index = 0;
@@ -79,7 +86,12 @@ export function createCoach({ root, onDone }) {
     if (!step) return finish();
     layer.replaceChildren();
 
-    const target = root.querySelector(step.at);
+    // On a phone the two projects you can reach are hidden on the board and
+    // shown in a row below it, so a selector can match something nobody can
+    // see. Point at the one the player is actually looking at.
+    const target = step.at
+      ? [...root.querySelectorAll(step.at)].find((node) => node.offsetParent !== null) ?? null
+      : null;
     const spot = document.createElement('div');
     spot.className = 'coach-spot';
     if (target) {
@@ -105,12 +117,22 @@ export function createCoach({ root, onDone }) {
     count.textContent = `${index + 1} of ${STEPS.length}`;
     row.append(count);
 
-    const skip = document.createElement('button');
-    skip.textContent = 'Skip';
-    skip.addEventListener('click', finish);
-    row.append(skip);
+    if (!step.choices) {
+      const skip = document.createElement('button');
+      skip.textContent = 'Skip';
+      skip.addEventListener('click', () => finish('skip'));
+      row.append(skip);
+    }
 
-    if (step.next) {
+    if (step.choices) {
+      for (const choice of step.choices) {
+        const button = document.createElement('button');
+        if (choice.primary) button.className = 'go';
+        button.textContent = choice.label;
+        button.addEventListener('click', () => finish(choice.kind));
+        row.append(button);
+      }
+    } else if (step.next) {
       const go = document.createElement('button');
       go.className = 'go';
       go.textContent = step.next;
@@ -132,45 +154,65 @@ export function createCoach({ root, onDone }) {
     bubble.style.visibility = '';
   }
 
+  /**
+   * Put the bubble where it can be read without covering what it points at.
+   *
+   * The step that says "tap this" must not sit on top of the thing to tap,
+   * which is exactly what happened on a phone, where there is no room beside
+   * anything. So this tries the four sides and then the corners of the
+   * screen, and takes the first place that fits and leaves the target clear.
+   * Only if nothing does, which happens when the target is the whole board,
+   * does it settle for sitting over it.
+   */
   function place(node, target) {
     node.style.left = node.style.right = node.style.top = node.style.bottom = '';
+    node.style.transform = 'none';
+    const w = node.offsetWidth || 352;
+    const h = node.offsetHeight || 190;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const pad = 14;
+    const edge = 12;
+
     if (!target) {
-      node.style.left = '50%';
-      node.style.bottom = '12%';
-      node.style.transform = 'translateX(-50%)';
+      node.style.left = `${clamp((W - w) / 2, edge, W - w - edge)}px`;
+      node.style.top = `${clamp(H - h - H * 0.12, edge, H - h - edge)}px`;
       return;
     }
+
     const r = target.getBoundingClientRect();
-    const width = node.offsetWidth || 352;
-    const height = node.offsetHeight || 190;
+    const midX = clamp(r.left + r.width / 2 - w / 2, edge, W - w - edge);
+    const midY = clamp(r.top + r.height / 2 - h / 2, edge, H - h - edge);
+    const candidates = [
+      { left: midX, top: r.bottom + pad },
+      { left: midX, top: r.top - h - pad },
+      { left: r.right + pad, top: midY },
+      { left: r.left - w - pad, top: midY },
+      { left: clamp((W - w) / 2, edge, W - w - edge), top: H - h - edge },
+      { left: clamp((W - w) / 2, edge, W - w - edge), top: edge },
+    ];
 
-    // On a wide screen there is usually room beside the thing being pointed
-    // at, and putting the bubble there keeps the hand and the board clear.
-    const roomLeft = r.left;
-    const roomRight = window.innerWidth - r.right;
-    if (Math.max(roomLeft, roomRight) > width + 40) {
-      const onRight = roomRight >= roomLeft;
-      node.style.transform = 'none';
-      node.style[onRight ? 'left' : 'right'] = `${(onRight ? r.right : window.innerWidth - r.left) + 20}px`;
-      node.style.top = `${clamp(r.top + r.height / 2 - height / 2, 12, window.innerHeight - height - 12)}px`;
-      return;
-    }
+    const onScreen = (c) => c.left >= edge && c.top >= edge
+      && c.left + w <= W - edge && c.top + h <= H - edge;
+    const clear = (c) => c.left + w <= r.left || c.left >= r.right
+      || c.top + h <= r.top || c.top >= r.bottom;
 
-    const below = r.bottom + height + 24 < window.innerHeight;
-    node.style.transform = 'translateX(-50%)';
-    node.style.left = `${clamp(r.left + r.width / 2, width / 2 + 8, window.innerWidth - width / 2 - 8)}px`;
-    if (below) node.style.top = `${r.bottom + 14}px`;
-    else node.style.bottom = `${Math.max(12, window.innerHeight - r.top + 14)}px`;
+    const pick = candidates.find((c) => onScreen(c) && clear(c))
+      ?? candidates.find(onScreen)
+      ?? { left: clamp((W - w) / 2, edge, W - w - edge), top: clamp((H - h) / 2, edge, H - h - edge) };
+
+    node.style.left = `${Math.round(pick.left)}px`;
+    node.style.top = `${Math.round(pick.top)}px`;
   }
 
   function clamp(value, low, high) {
     return Math.min(Math.max(value, low), Math.max(low, high));
   }
 
-  function finish() {
+  function finish(how = 'skip') {
     stopped = true;
     layer.remove();
-    onDone();
+    onDone(how);
   }
 
   return {

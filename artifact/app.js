@@ -230,7 +230,16 @@ function play({ players, settings, withBots, withCoach = false }) {
   paint([]);
   queueBots();
   if (withCoach) {
-    coach = createCoach({ root, onDone: () => { coach = null; } });
+    coach = createCoach({
+      root,
+      onDone(how) {
+        coach = null;
+        // Somebody who just learned the game and wants a proper one
+        // should land where they choose the players, not in the
+        // practice game they were taught on.
+        if (how === 'restart') menu();
+      },
+    });
     coach.start();
     window.addEventListener('resize', () => coach?.refresh(), { passive: true });
   }
