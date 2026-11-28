@@ -62,7 +62,7 @@ function menu() {
   head.append(el('p', 'tagline',
     'A board game about college life. Draw from Class, Research and Social to build your '
     + 'IQ, EQ and FQ, then spend them finishing projects with the players either side of you. '
-    + 'Every project takes two of you, so nobody wins alone. First to three gold stars.'));
+    + 'Every project is shared with a neighbour, so a star you take gives them one too. First to three gold stars.'));
   screen.append(head);
 
   // In the order somebody meets the game: learn a turn, play a whole one on
@@ -384,6 +384,16 @@ function escapeHtml(text) {
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[c]));
 }
+
+window.addEventListener('beforeunload', (event) => {
+  // Leaving from inside the game asks twice and says nothing is saved. A
+  // reload or the back button threw the same game away on one keystroke,
+  // silently. This is the only warning a page is allowed to raise.
+  if (local && !local.state.over) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
 
 window.addEventListener('beforeunload', () => {
   if (local && !local.state.over) local.record.abandon(local.state);

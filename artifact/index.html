@@ -17,7 +17,10 @@
   --board-pink: #f7d6c1;
   --cream: #f9f0d4;
   --ink: #3b2f2a;
-  --ink-soft: #7d6a60;
+  /* Dark enough for the pink wash at the top of the menu, not just for the
+     paper. The opening paragraph sits on that wash, where #7d6a60 measured
+     3.97:1 against the 4.5:1 floor even after the first attempt at this. */
+  --ink-soft: #6f5d54;
   --gold: #c89b54;
   --gold-soft: #e8cf9f;
 
@@ -305,7 +308,11 @@ p { margin: 0; }
 .stage-wrap {
   display: grid;
   place-items: center;
-  align-content: center;
+  /* safe, so that a board too tall for the window overflows downwards where
+     it can still be reached, instead of upwards past the top edge. A plain
+     1366x768 laptop leaves about 657px and used to slice the seat chips off
+     the top with nothing to scroll back to. */
+  align-content: safe center;
   gap: 0.6rem;
   min-height: 0;
   padding: 0 0.6rem;
@@ -731,14 +738,20 @@ p { margin: 0; }
 
 .banner {
   position: fixed;
-  left: 50%;
+  /* Centred by auto margins, not by left:50%. Shrink to fit measured from
+     the half way line could never be wider than half the screen, so a long
+     card title wrapped to five lines and the pill grew down onto the decks,
+     whatever max-width said. */
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
   /* Clear of the decks, which are the thing you need to tap, and on a wide
      screen clear of the far player's name too. It is an announcement, never
      a target: without this it intercepted up to 42% of the deck buttons and
      a tap aimed at a deck simply did nothing. */
   top: 56px;
   pointer-events: none;
-  transform: translateX(-50%);
   z-index: 70;
   background: rgba(255, 253, 248, 0.96);
   border: 1px solid var(--gold);
@@ -750,7 +763,7 @@ p { margin: 0; }
   animation: drop-in 0.4s var(--ease-back);
 }
 @keyframes drop-in {
-  from { opacity: 0; transform: translate(-50%, -14px); }
+  from { opacity: 0; transform: translateY(-14px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 

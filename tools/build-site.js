@@ -137,12 +137,15 @@ function page() {
 <title>3Q</title>
 <link rel="icon" href="art/star.webp">
 <style>
-html, body { height: 100%; margin: 0; }
+/* min-height, not height. Pinned to exactly the window, the menu could not
+   scroll on a phone and the button at the bottom of it was simply cut off.
+   The table sets its own height, so it is unaffected. */
+html, body { min-height: 100%; margin: 0; }
 img { max-width: 100%; }
 [hidden] { display: none !important; }
-#app { height: 100%; }
-.screen { min-height: 100%; }
-.table { height: 100%; }
+#app { min-height: 100svh; }
+.screen { min-height: 100svh; }
+.table { height: 100svh; }
 ${read('client/style.css')}
 ${EXTRA_CSS}</style>
 <script type="importmap">
