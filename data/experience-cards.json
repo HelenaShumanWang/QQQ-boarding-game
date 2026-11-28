@@ -1,0 +1,69 @@
+{
+  "_source": "3Q Rules doc, Experience Cards tab, cross checked against Kate's printed sheet (art-source/3Q_all_cards.pdf).",
+  "_note": "Titles are exactly the words Kate printed. Change a number here and the card changes in the app.",
+  "decks": {
+    "class": {
+      "name": "Class",
+      "colour": "green",
+      "cards": [
+        { "id": "class-01", "title": "Social Sciences", "iq": 1, "eq": 0, "fq": 0 },
+        { "id": "class-02", "title": "Social Sciences", "iq": 1, "eq": 0, "fq": 0 },
+        { "id": "class-03", "title": "Social Sciences", "iq": 3, "eq": 0, "fq": 0 },
+        { "id": "class-04", "title": "Social Sciences", "iq": 2, "eq": 0, "fq": 0 },
+        { "id": "class-05", "title": "Social Sciences", "iq": 1, "eq": 0, "fq": 1 },
+        { "id": "class-06", "title": "Arts", "iq": 2, "eq": 0, "fq": 0 },
+        { "id": "class-07", "title": "Arts", "iq": 1, "eq": 0, "fq": 1 },
+        { "id": "class-08", "title": "Arts", "iq": 1, "eq": 0, "fq": 0 },
+        { "id": "class-09", "title": "Arts", "iq": 0, "eq": 0, "fq": 1 },
+        { "id": "class-10", "title": "Engineering", "iq": 1, "eq": 0, "fq": 0 },
+        { "id": "class-11", "title": "Engineering", "iq": 1, "eq": 0, "fq": 1 },
+        { "id": "class-12", "title": "Engineering", "iq": 3, "eq": 0, "fq": 2 },
+        { "id": "class-13", "title": "Engineering", "iq": 1, "eq": 0, "fq": 0 },
+        { "id": "class-14", "title": "Humanities", "iq": 1, "eq": 0, "fq": 0 },
+        { "id": "class-15", "title": "Humanities", "iq": 0, "eq": 0, "fq": 1 },
+        { "id": "class-16", "title": "Humanities", "iq": 1, "eq": 0, "fq": 0 },
+        { "id": "class-17", "title": "Humanities", "iq": 2, "eq": 0, "fq": 0 },
+        { "id": "class-18", "title": "Humanities", "iq": 3, "eq": 0, "fq": 0 }
+      ]
+    },
+    "research": {
+      "name": "Research",
+      "colour": "blue",
+      "cards": [
+        { "id": "research-01", "title": "Get distracted", "iq": 0, "eq": 0, "fq": 0 },
+        { "id": "research-02", "title": "Breakthrough!", "iq": 4, "eq": 0, "fq": 1 },
+        { "id": "research-03", "title": "Bail on a hangout to do work", "note": "Discard one social card of your choice", "effect": { "kind": "discardFromHand", "deck": "social", "count": 1 }, "iq": 2, "eq": 0, "fq": 0 },
+        { "id": "research-04", "title": "Solve a problem", "iq": 1, "eq": 0, "fq": 3 },
+        { "id": "research-05", "title": "Go to a conference", "iq": 3, "eq": 1, "fq": 0 },
+        { "id": "research-06", "title": "Someone in the library isn't using headphones & you can't focus", "iq": 0, "eq": 0, "fq": 0 },
+        { "id": "research-07", "title": "Study study study", "iq": 2, "eq": 0, "fq": 0 },
+        { "id": "research-08", "title": "Read a book on your topic of study", "iq": 2, "eq": 0, "fq": 0 },
+        { "id": "research-09", "title": "Hackathon", "iq": 2, "eq": 0, "fq": 1 },
+        { "id": "research-10", "title": "Breakthrough!", "iq": 4, "eq": 0, "fq": 1 },
+        { "id": "research-11", "title": "Study study study", "iq": 2, "eq": 0, "fq": 0 },
+        { "id": "research-12", "title": "Read a book for fun", "iq": 1, "eq": 0, "fq": 1 },
+        { "id": "research-13", "title": "Sit at your computer but get distracted", "iq": 0, "eq": 0, "fq": 0 },
+        { "id": "research-14", "title": "Spend 5 hours in the library", "iq": 3, "eq": 0, "fq": 0 },
+        { "id": "research-15", "title": "Writer's block", "note": "Skip your next turn", "effect": { "kind": "skipNextTurn" }, "iq": 0, "eq": 0, "fq": 0 }
+      ]
+    },
+    "social": {
+      "name": "Social",
+      "colour": "purple",
+      "cards": [
+        { "id": "social-01", "title": "Go to your friend's performance", "iq": 0, "eq": 2, "fq": 1 },
+        { "id": "social-02", "title": "Late night chat @ On Call where your friend explains their project", "iq": 3, "eq": 1, "fq": 0 },
+        { "id": "social-03", "title": "Go through a breakup", "note": "Skip your next turn", "effect": { "kind": "skipNextTurn" }, "iq": 0, "eq": 0, "fq": 0 },
+        { "id": "social-04", "title": "Go to a workshop your friend is hosting", "iq": 1, "eq": 1, "fq": 1 },
+        { "id": "social-05", "title": "Have dinner on the row", "iq": 1, "eq": 2, "fq": 0 },
+        { "id": "social-06", "title": "Make a new friend", "iq": 0, "eq": 1, "fq": 3 },
+        { "id": "social-07", "title": "Meet your marriage pact", "iq": 0, "eq": 1, "fq": 1 },
+        { "id": "social-08", "title": "Late night dorm convo", "iq": 2, "eq": 1, "fq": 1 },
+        { "id": "social-09", "title": "Your friend gets super excited and infodumps", "iq": 4, "eq": 0, "fq": 0 },
+        { "id": "social-10", "title": "Board game night", "iq": 1, "eq": 0, "fq": 2 },
+        { "id": "social-11", "title": "Stay up too late and sleep through class", "note": "Discard last or next class card", "effect": { "kind": "discardFromHand", "deck": "class", "count": 1, "orNextDrawn": true }, "iq": 0, "eq": 2, "fq": 2 },
+        { "id": "social-12", "title": "Work through roommate conflict", "iq": 0, "eq": 3, "fq": 0 }
+      ]
+    }
+  }
+}

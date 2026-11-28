@@ -1,0 +1,9 @@
+{
+  "_source": "3Q Rules doc, Rules tab, Changing World section. Kate has not drawn these yet, so the app paints them on a gold and cream frame cut from her board.",
+  "_note": "These are shuffled into the three experience decks at setup. Drawing one plays it for the whole table, then the player who drew it draws again.",
+  "cards": [
+    { "id": "trade-day", "title": "Trade Day", "blurb": "Everyone has something someone else needs.", "instruction": "Each player may swap one card with the player across from them.", "effect": { "kind": "tradeAcross" } },
+    { "id": "ai-boom", "title": "AI Boom", "blurb": "Half of what you learned last year just got automated.", "instruction": "Every player discards one class card.", "effect": { "kind": "everyoneDiscards", "deck": "class", "count": 1 } },
+    { "id": "campus-festival", "title": "Campus Festival", "blurb": "Music on the lawn and nobody is going to the library today.", "instruction": "Every player draws one social card.", "effect": { "kind": "everyoneDraws", "deck": "social", "count": 1 } }
+  ]
+}
