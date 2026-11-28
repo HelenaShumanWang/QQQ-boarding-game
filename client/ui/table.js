@@ -714,6 +714,15 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
   let modalOwner = null;
 
   function modalShell() {
+    // Whatever was on screen before, this is a different modal now, so it is
+    // no longer a panel the player opened. Without this line a question that
+    // arrives while Help, Menu or a project is open replaces the panel but
+    // leaves the flag set, and when the question is over openQuestion() takes
+    // the "a panel the player opened is theirs to close" branch and never
+    // closes it. The layer is fixed and inset 0, so the whole board under it
+    // stops responding and only a reload gets out. The three panels set the
+    // flag again straight after calling this.
+    modalOwner = null;
     el.modal.hidden = false;
     const box = document.createElement('div');
     box.className = 'modal';
