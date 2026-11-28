@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7d6c1">
+<meta name="color-scheme" content="light">
 <!-- The artwork is the team's own and is not meant to be found by strangers.
      This asks search engines to leave the page out of their indexes. It is a
      request they honour, not a lock: anybody with the address can still open
@@ -28,11 +29,13 @@ img { max-width: 100%; }
  */
 
 :root {
+  color-scheme: light;
+
   --paper: #fdf6ec;
   --board-pink: #f7d6c1;
   --cream: #f9f0d4;
   --ink: #3b2f2a;
-  --ink-soft: #8a776d;
+  --ink-soft: #7d6a60;
   --gold: #c89b54;
   --gold-soft: #e8cf9f;
 
@@ -57,22 +60,17 @@ img { max-width: 100%; }
   --ease-back: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
-/* Kate's art is pale and warm, so a dark mode that inverts it would look
-   wrong. Instead the surround gets darker and her paint stays as painted. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #2a2320;
-    --ink: #f3e7da;
-    --ink-soft: #bba997;
-    --shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
-    --shadow-lift: 0 14px 32px rgba(0, 0, 0, 0.6);
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #2a2320;
-  --ink: #f3e7da;
-  --ink-soft: #bba997;
-}
+/* There is deliberately no dark mode, and the declaration above says so.
+ *
+ * The cards are the painted frames with their words printed over the top, so
+ * the text on a card is a fixed dark brown that has to stay dark to be read on
+ * pale paint. A dark theme can therefore never reach the cards. Darkening
+ * everything around them is what this file used to do, and on a phone set to
+ * dark it left light text on the panels that had stayed light and dark text on
+ * the wash that had stayed pale, so half the menu vanished. The painting is
+ * pale and warm; the page is pale and warm; asking the browser for light keeps
+ * the form controls and the scrollbars from being darkened underneath it.
+ */
 
 * { box-sizing: border-box; }
 
@@ -171,7 +169,10 @@ p { margin: 0; }
   max-width: 32rem;
 }
 .menu-foot a { color: var(--gold); }
-.credit { opacity: 0.8; }
+/* No opacity here. This line asks people to keep the link and the art
+   inside the team, which is the one sentence on the page that has to be
+   read, and fading it took it under the contrast floor. */
+.credit { color: var(--ink-soft); }
 
 /* ----------------------------------------------------------- sheet screens */
 
