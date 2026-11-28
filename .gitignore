@@ -50,3 +50,8 @@ dist/
 build/
 .cache/
 coverage/
+
+# The standalone website, built by tools/build-site.js. Generated, so it
+# is not committed: run the builder when you need it.
+/site/
+3Q-website.zip

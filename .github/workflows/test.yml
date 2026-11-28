@@ -80,6 +80,9 @@ jobs:
       # artifact/index.html is generated from client/index.html and
       # client/style.css. If somebody changes either and forgets to rebuild,
       # the page published on claude.ai quietly drifts away from the repo.
+      - name: The standalone website still builds
+        run: node tools/build-site.js
+
       - name: Rebuild it and look for a difference
         run: |
           node tools/build-artifact.js
