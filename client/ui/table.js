@@ -256,16 +256,31 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       && !view.turn.pending && view.turn.committedSlot !== -1;
   }
 
+  // What was in the hand last time it was drawn, so that a card which has
+  // just arrived can be brought into view. Forgotten when the device changes
+  // hands, because the next player's cards are all new to the screen and
+  // none of them is the one that was just drawn.
+  let shownHand = [];
+  let shownFor = -1;
+
   function renderHand() {
     const me = view.players[showing];
     el.hand.replaceChildren();
+    if (showing !== shownFor) {
+      shownFor = showing;
+      shownHand = [];
+    }
     if (!me || me.hand.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'hand-empty';
       empty.textContent = 'No cards in hand. Draw one on your turn.';
       el.hand.append(empty);
+      shownHand = [];
       return;
     }
+    const arrived = me.hand.filter((id) => !shownHand.includes(id));
+    const newest = arrived[arrived.length - 1];
+    let newestNode = null;
     const mine = reachableSlots().map((i) => view.slots[i]).filter((s) => s?.projectId);
     for (const id of me.hand) {
       const node = experienceCard(data, id);
@@ -275,6 +290,16 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       if (canCommitNow() && !anyUse) node.classList.add('useless');
       armCard(node, id);
       el.hand.append(node);
+      if (id === newest) newestNode = node;
+    }
+    shownHand = [...me.hand];
+    // A drawn card joins the end of the hand, and on a narrow screen the end
+    // of the hand is outside the strip the player can see: they tap a deck,
+    // nothing appears to happen, and the card they drew is three cards off
+    // the edge. Bring it to them. block: nearest so that only the hand
+    // scrolls sideways and the page itself stays where it is.
+    if (newestNode) {
+      newestNode.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
     }
   }
 
