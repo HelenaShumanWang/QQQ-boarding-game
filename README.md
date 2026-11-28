@@ -192,6 +192,32 @@ Note that `node --test test/` does not work on this build of Node. Use
 `node --test` on its own, or name the files. There is more in
 [test/README.md](test/README.md).
 
+There is also a smoke test, which starts the server against a throwaway
+database, asks for the pages and the files a player needs, checks that signing
+in works and that the playtest log stays behind its password, and stops the
+server again:
+
+```sh
+node tools/smoke.js
+```
+
+The tests say the rules are right. The smoke test says a fresh clone actually
+runs, which is a different question and the one somebody hits first.
+
+### What runs on its own
+
+Every push and every pull request runs both of those on GitHub, on Node 22 and
+Node 24, along with a parse of every file in the repo and a thirty game
+simulation. It also rebuilds `artifact/index.html` and fails if the committed
+copy has drifted, so the page published on claude.ai cannot quietly fall behind
+the repo. See [.github/workflows/test.yml](.github/workflows/test.yml).
+
+Nothing in that job installs anything, because the app has no dependencies and
+the checks should not need what the app does not. The one check left out is the
+type check over the rules engine, since it is the only one that needs a
+download and could go red for reasons unrelated to the game. Run it yourself
+with `npx tsc --noEmit -p jsconfig.json`.
+
 ## Rebuilding the art
 
 **You almost certainly do not need to do this.** The finished art is committed in
@@ -224,6 +250,8 @@ client/            the app itself, served as plain modules with no build step
   art/             Kate's artwork, cut out of her print sheet. Keep private.
 tools/
   simulate.js      the balance simulator
+  smoke.js         starts the server and checks it answers
+  build-artifact.js  builds the page published privately on claude.ai
   art/             the pipeline that turns Kate's PDF into client/art
 test/              the tests for the rules engine
 docs/              these documents
