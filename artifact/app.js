@@ -279,9 +279,20 @@ function queueBots() {
   if (!local.isBot(seat)) return;
   botTimer = setTimeout(() => {
     if (!local || local.state.over) return;
-    const action = local.botMove(seat);
-    if (!action) return;
-    const events = local.apply(action);
+    // The player's own moves are wrapped the same way where they are applied.
+    // Unwrapped, anything that goes wrong here ends the chain in silence: no
+    // further bot is ever queued, the board simply stops taking its turns,
+    // and there is nothing on screen to say why. A message is not a cure, but
+    // it tells the player the game is not merely slow.
+    let events;
+    try {
+      const action = local.botMove(seat);
+      if (!action) throw new Error(`${local.state.players[seat].name} has no move to make.`);
+      events = local.apply(action);
+    } catch (err) {
+      table.say(String(err?.message ?? err), 4000);
+      return;
+    }
     paint(events);
     queueBots();
   }, 800);
