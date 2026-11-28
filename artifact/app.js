@@ -119,7 +119,9 @@ function menu() {
     copy.textContent = 'Copy the numbers to paste into the doc';
     copy.addEventListener('click', copyUnsent);
     kept.append(copy);
-    screen.append(kept);
+    // Directly under the three choices. Below the playtest note it was still
+    // off the bottom of a 900px window, which is the whole fault.
+    screen.insertBefore(kept, note);
   }
 
   const foot = el('footer', 'menu-foot');
