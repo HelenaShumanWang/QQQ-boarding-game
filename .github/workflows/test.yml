@@ -17,9 +17,11 @@
 
 name: Tests
 
+# A branch with a pull request open would otherwise run this twice for one
+# push, once for each trigger, and pay for it twice.
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
 
 permissions:
