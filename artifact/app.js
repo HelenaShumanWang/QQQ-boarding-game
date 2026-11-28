@@ -103,21 +103,29 @@ function menu() {
     + 'They play very differently and that difference is the thing under test.'));
   screen.append(note);
 
+  // Above the credit, not under it. At the bottom of the page this sat below
+  // the fold on a laptop, so the one way of getting a game's numbers back to
+  // the team was a text link nobody scrolled to. It also said "finished"
+  // about games that were walked out of: abandon() writes a row too.
+  const spare = unsentCount();
+  if (spare > 0) {
+    const kept = el('div', 'playtest-note');
+    kept.append(el('h2', '', 'Your games are written down here'));
+    kept.append(el('p', '',
+      `${spare} game${spare === 1 ? '' : 's'} recorded in this browser, finished or not. `
+      + 'Nothing leaves your device until you copy it.'));
+    const copy = document.createElement('button');
+    copy.className = 'primary';
+    copy.textContent = 'Copy the numbers to paste into the doc';
+    copy.addEventListener('click', copyUnsent);
+    kept.append(copy);
+    screen.append(kept);
+  }
+
   const foot = el('footer', 'menu-foot');
   foot.append(el('span', 'credit',
     'A board game about college life, made for Stanford CS 498D. '
     + 'The artwork is original. Please keep this link and the art inside the team.'));
-  const spare = unsentCount();
-  if (spare > 0) {
-    const row = el('p', 'credit');
-    row.textContent = `${spare} finished game${spare === 1 ? '' : 's'} saved in this browser. `;
-    const copy = document.createElement('button');
-    copy.className = 'link-button';
-    copy.textContent = 'Copy the numbers to paste into the doc';
-    copy.addEventListener('click', copyUnsent);
-    row.append(copy);
-    foot.append(row);
-  }
   screen.append(foot);
 
   root.replaceChildren(screen);

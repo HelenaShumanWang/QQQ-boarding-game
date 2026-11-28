@@ -82,9 +82,15 @@ function pickDeck(state, seat, data, averages) {
   const need = shortfall(state, seat);
   const hand = handTotal(state, seat, data);
   /** @type {import('./game.js').DeckName} */
-  let best = DECKS[0];
+  let best = DECKS.find((deck) => state.decks[deck].draw.length > 0
+    || (state.rules.reshuffleDiscards && state.decks[deck].discard.length > 0)) ?? DECKS[0];
   let bestScore = -Infinity;
   for (const deck of DECKS) {
+    // A pile that cannot produce a card is not a choice. Reaching for one no
+    // longer costs the turn's draw, so a bot that kept picking it would
+    // never get past its own draw step.
+    const pile = state.decks[deck];
+    if (pile.draw.length === 0 && !(state.rules.reshuffleDiscards && pile.discard.length > 0)) continue;
     const avg = averages[deck];
     let score = 0;
     for (const stat of STATS) {

@@ -388,7 +388,7 @@ test('you can only work on one project per turn', () => {
   assert.strictEqual(first.state.turn.committedSlot, 3, 'the game did not remember which project this turn is about');
   assert.throws(
     () => applyAction(first.state, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-02'] }, data),
-    /already chose a project this turn/,
+    /One project per turn/,
     'a player put cards into both of the projects beside them in the same turn',
   );
 
@@ -418,12 +418,12 @@ test('a finished project will not take more cards, not even the one that replace
 
   assert.throws(
     () => applyAction(done.state, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-03'] }, data),
-    /already chose a project this turn/,
+    /One project per turn/,
     'cards were poured into the new project card in the same turn that finished the old one',
   );
   assert.throws(
     () => applyAction(done.state, { type: 'commit', seat: 0, slot: 3, cardIds: ['class-03'] }, data),
-    /already chose a project this turn/,
+    /One project per turn/,
     'a player finished one project and then started on the other one in the same turn',
   );
 });

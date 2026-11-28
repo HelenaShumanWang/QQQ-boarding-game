@@ -125,7 +125,10 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       label.className = 'seat-label';
       const name = document.createElement('p');
       name.className = 'seat-name';
-      name.textContent = seat === showing ? `${player.name} (you)` : player.name;
+      // Somebody who left the name as You was labelled "You (you)".
+      const isMe = seat === showing;
+      name.textContent = isMe && player.name.toLowerCase() !== 'you'
+        ? `${player.name} (you)` : player.name;
 
       const meta = document.createElement('p');
       meta.className = 'seat-meta';
@@ -184,7 +187,10 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     for (const node of el.decks) {
       const deck = node.dataset.deck;
       const left = view.decks[deck].drawCount ?? view.decks[deck].draw.length;
-      const gone = left === 0 && !view.rules.reshuffleDiscards;
+      // A pile is dead when it has nothing to deal and nothing to reshuffle.
+      // Lit and clickable, it took the turn's one draw and gave nothing back.
+      const spare = view.decks[deck].discardCount ?? 0;
+      const gone = left === 0 && !(view.rules.reshuffleDiscards && spare > 0);
       node.disabled = !canDraw || gone;
       node.classList.toggle('can-draw', canDraw && !gone);
       node.setAttribute('aria-label',
@@ -216,7 +222,12 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       }
       const partners = partnerNames(index);
       node.append(projectCard(data, slot, { partners }));
-      const canDrop = mine.includes(index) && canCommitNow();
+      // Once this turn's project is chosen, the other one is not a target.
+      // It used to keep the dashed outline, invite the drop and then refuse
+      // it, which reads as the game being broken rather than as the rule.
+      const chosen = view.turn.committedSlot;
+      const canDrop = mine.includes(index) && canCommitNow()
+        && (chosen === null || chosen === undefined || chosen === index);
       node.classList.toggle('droppable', canDrop);
       node.classList.toggle('near', mine.includes(index));
     }
@@ -316,6 +327,19 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       return;
     }
     if (view.turn.phase === 'work') {
+      // Finishing a project closes the turn for building. The line used to
+      // go on telling you to play cards, and then tapping and dragging did
+      // nothing at all, with no word of explanation.
+      if (!canCommitNow()) {
+        el.handTitle.textContent = 'That project is finished. Nothing more goes in this turn.';
+        const end = button('Done, end my turn', () => {
+          picked.clear();
+          send({ type: 'endTurn', seat: showing });
+        });
+        end.className = 'go';
+        el.handActions.append(end);
+        return;
+      }
       el.handTitle.textContent = picked.size
         ? `${picked.size} card${picked.size === 1 ? '' : 's'} picked. Now tap a project.`
         : 'Drag a card onto a project, or tap a card then a project';
@@ -360,6 +384,14 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
   root.querySelector('#help-button').addEventListener('click', showHelp);
 
   function tapSlot(index) {
+    const slot = view.slots[index];
+    // The two projects across the board are painted at about four pixels on
+    // a phone and tapping them did nothing at all, so there was no way to
+    // see what your neighbours needed. Any project you cannot play into now
+    // opens to be read.
+    if (slot?.projectId && (!canCommitNow() || !reachableSlots().includes(index))) {
+      return showProject(index);
+    }
     if (!canCommitNow() || !reachableSlots().includes(index)) return;
     if (picked.size === 0) {
       banner('Pick a card first, then tap the project again.');
@@ -474,7 +506,16 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     if (event.type === 'cardDrawn') return flyFromDeck(event);
     if (event.type === 'committed') return pulseSlot(event.slot);
     if (event.type === 'projectFinished') return celebrate(event);
-    if (event.type === 'worldDrawn') return;
+    if (event.type === 'worldDrawn') {
+      // A card that asks something shows itself inside the question it
+      // opens. One that settles itself used to leave nothing on screen at
+      // all: the table simply changed and the only trace was a line in a
+      // log nobody has open.
+      if (view.turn.pending) return;
+      const card = data.changingWorldById[event.cardId];
+      if (!card) return;
+      return banner(`${card.title}. ${card.instruction ?? card.blurb ?? ''}`.trim(), 3800);
+    }
     if (event.type === 'turnSkipped') return banner(`${view.players[event.seat].name} sits this one out.`);
     if (event.type === 'deckEmpty') return banner(`The ${DECK_LABEL[event.deck]} deck is empty.`);
     if (event.type === 'cardDiscarded' && event.reason === 'worthNothing') {
@@ -551,13 +592,14 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     const names = event.partners.map((s) => (s === showing ? 'You' : view.players[s].name));
     banner(`${data.projectById[event.projectId].title} is finished. ${names.join(' and ')} take a gold star.`, 3200);
     for (const seat of event.partners) {
-      const cell = seatNodeFor(seat)?.querySelector('.seat-stars span.empty');
-      if (!cell) continue;
-      cell.classList.remove('empty');
-      const img = document.createElement('img');
-      img.src = STAR;
-      img.alt = '';
-      cell.append(img);
+      // The seats were drawn from the new star count a moment ago, so the
+      // star is already on the board. Filling another empty circle here drew
+      // one too many for as long as the table stood still, and at the end of
+      // a game nothing redraws, so somebody who lost was left looking at a
+      // winning row. Animate the one that is there.
+      const won = seatNodeFor(seat)?.querySelectorAll('.seat-stars span:not(.empty) img');
+      const img = won && won[won.length - 1];
+      if (!img) continue;
       img.animate(
         [{ transform: 'scale(0.2) rotate(-40deg)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
         { duration: 520, easing: 'cubic-bezier(0.34,1.4,0.64,1)' },
@@ -745,6 +787,23 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     box.append(h, stars, summary, table, row);
   }
 
+  /** One project, big enough to read, for a project you cannot play into. */
+  function showProject(index) {
+    const slot = view.slots[index];
+    if (!slot?.projectId) return;
+    const box = modalShell();
+    modalOwner = 'panel';
+    const wrap = document.createElement('div');
+    wrap.className = 'project-read';
+    wrap.append(projectCard(data, slot, { partners: partnerNames(index) }));
+    const row = document.createElement('div');
+    row.className = 'row';
+    const close = button('Got it', closeModal);
+    close.className = 'primary';
+    row.append(close);
+    box.append(wrap, row);
+  }
+
   function showHelp() {
     const box = modalShell();
     modalOwner = 'panel';
@@ -776,9 +835,18 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     }
     const row = document.createElement('div');
     row.className = 'row';
-    row.append(button('Keep playing', closeModal));
-    const leave = button('Leave the game', onLeave);
-    leave.className = 'primary';
+    // Keep playing is the recommended one. Leaving throws the game away and
+    // nothing is saved, so it is neither highlighted nor done on one tap.
+    const stay = button('Keep playing', closeModal);
+    stay.className = 'primary';
+    row.append(stay);
+    let armed = false;
+    const leave = button('Leave the game', () => {
+      if (armed) return onLeave();
+      armed = true;
+      leave.textContent = 'Really leave? Nothing is saved';
+      leave.classList.add('danger');
+    });
     row.append(leave);
     box.append(h, list, row);
   }
@@ -799,6 +867,11 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     const next = nextActor();
     if (next === null || next === showing) return false;
     curtained = true;
+    // Whatever was being announced belonged to the turn that just ended. Left
+    // up, the next player picks the device up and reads somebody else's card,
+    // or a star they did not take, as their own.
+    clearTimeout(bannerTimer);
+    el.banner.hidden = true;
     const player = view.players[next];
     el.curtain.hidden = false;
     el.curtain.replaceChildren();

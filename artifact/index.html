@@ -732,7 +732,12 @@ p { margin: 0; }
 .banner {
   position: fixed;
   left: 50%;
-  top: 14%;
+  /* Clear of the decks, which are the thing you need to tap, and on a wide
+     screen clear of the far player's name too. It is an announcement, never
+     a target: without this it intercepted up to 42% of the deck buttons and
+     a tap aimed at a deck simply did nothing. */
+  top: 56px;
+  pointer-events: none;
   transform: translateX(-50%);
   z-index: 70;
   background: rgba(255, 253, 248, 0.96);
@@ -878,7 +883,11 @@ p { margin: 0; }
 
 @media (max-width: 420px) {
   :root { --card-w: 98px; }
-  .hand-title { display: none; }
+  /* This line is the only instruction on a phone, and the only confirmation
+     that a card is picked. It was hidden, and since a finger cannot drag a
+     card onto a project there was then nothing on screen telling anybody
+     how to play one. Small, but there. */
+  .hand-title { font-size: 0.78rem; line-height: 1.25; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -977,6 +986,23 @@ p { margin: 0; }
   }
   .rotate-nudge p { margin: 0; font-size: 1.15rem; }
   .rotate-nudge .small { font-size: 0.92rem; color: var(--ink-soft); }
+}
+
+/* A project you cannot reach, opened to be read. The board paints those two
+   at about 4px on a phone, which is a blur, and tapping them did nothing. */
+.project-read {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+}
+.project-read .card { width: min(70vw, 230px); }
+
+/* Leaving a game is a one way door, so the button says so on the second tap
+   rather than looking like the recommended way out. */
+button.danger {
+  border-color: var(--project);
+  color: var(--project);
+  font-weight: 600;
 }
 
 
