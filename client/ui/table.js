@@ -827,7 +827,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     const wrap = document.createElement('div');
     wrap.className = 'world-card';
     const card = data.changingWorldById[worldId];
-    wrap.append(worldCard(data, worldId));
+    wrap.append(worldCard(data, worldId, { big: true }));
     const blurb = document.createElement('p');
     blurb.className = 'sheet-note';
     blurb.textContent = card.blurb;
@@ -961,7 +961,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     modalOwner = 'panel';
     const wrap = document.createElement('div');
     wrap.className = 'project-read';
-    wrap.append(projectCard(data, slot, { partners: partnerNames(index) }));
+    wrap.append(projectCard(data, slot, { partners: partnerNames(index), big: true }));
     const row = document.createElement('div');
     row.className = 'row';
     const close = button('Got it', closeModal);
