@@ -62,3 +62,6 @@ coverage/
 /card-art/
 /3Q-card-art.zip
 /card-art-sheet.png
+
+# A contact sheet of the existing artwork, rendered to look at. Generated.
+/kate-art.png
