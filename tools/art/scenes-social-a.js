@@ -6,9 +6,9 @@
  * the thing still reads in a player's hand at thumbnail size.
  *
  *   friends-performance  the stage: curtains drawn back, one lit figure
- *   friends-workshop     the flip chart your friend is teaching off
+ *   friends-workshop     the scissors, and the paper already in pieces
  *   dinner-on-the-row    a plate laid with cutlery, another across the table
- *   make-a-new-friend    two speech bubbles overlapping
+ *   make-a-new-friend    the friendship bracelet, braided and knotted
  *   marriage-pact        two rings, one through the other
  *   board-game-night     the board, a die and a meeple stood on it
  */
@@ -52,12 +52,6 @@ function star(p, cx, cy, r, hue = 'gold') {
   return `<path d="M ${n(cx)} ${n(cy - r)} L ${n(cx + w)} ${n(cy - w)} L ${n(cx + r)} ${n(cy)}`
     + ` L ${n(cx + w)} ${n(cy + w)} L ${n(cx)} ${n(cy + r)} L ${n(cx - w)} ${n(cy + w)}`
     + ` L ${n(cx - r)} ${n(cy)} L ${n(cx - w)} ${n(cy - w)} Z" fill="${fill(p, hue)}"/>`;
-}
-
-// a line of type: a warm pale bar, never a drawn letter
-function bar(p, x, y, w, h = 2.4) {
-  return `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}"`
-    + ` rx="${n(h / 2)}" fill="${fill(p, 'sepia')}"/>`;
 }
 
 /* ------------------------------------------------- friends-performance */
@@ -119,49 +113,54 @@ function friendsPerformance(p) {
 }
 
 /* ----------------------------------------------------- friends-workshop */
-// The flip chart your friend is running the thing off: a pad of paper clipped
-// to an easel, one mark swept across it and two lines under it.
+// You are not the one teaching: you are the one making. The scissors, open
+// over the table, with the paper already in pieces under them.
 
 function friendsWorkshop(p) {
-  const leg = (x0, x1, x2, x3, y0, y1) =>
-    `<path d="M ${n(x0)} ${n(y0)} L ${n(x1)} ${n(y0)} L ${n(x3)} ${n(y1)}`
-    + ` L ${n(x2)} ${n(y1)} Z" fill="${fill(p, 'gold')}"/>`;
+  const P = [50, 47];                                   // the pivot
 
-  // the easel is pale wood, not a grey armature: gold kept off full strength
-  const easel = `<g>
-      ${leg(29, 33.4, 20.5, 25.5, 50, 93)}
-      ${leg(67, 71.4, 75, 80, 50, 93)}
-      ${leg(52, 56, 57.5, 61.5, 50, 92)}
-      <path d="M 24.5 77 L 76 77 L 76 81.6 L 24.5 81.6 Z" fill="${fill(p, 'gold')}"/>
+  // a tapered bar: fat where it leaves the pivot, dry at the far end
+  const taper = (a, b, w0, w1) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    const ux = -dy / L, uy = dx / L;
+    return `M ${n(a[0] + ux * w0)} ${n(a[1] + uy * w0)} L ${n(b[0] + ux * w1)} ${n(b[1] + uy * w1)}`
+      + ` L ${n(b[0] - ux * w1)} ${n(b[1] - uy * w1)} L ${n(a[0] - ux * w0)} ${n(a[1] - uy * w0)} Z`;
+  };
+
+  // the two halves cross at the pivot: each blade carries on into the handle
+  // on the other side, which is the whole shape of a pair of scissors
+  const blades = `<g fill="${fill(p, 'blue')}">
+      <path d="${taper(P, [24, 8], 4.8, 1.6)}"/>
+      <path d="${taper(P, [71, 12], 4.8, 1.6)}"/>
     </g>`;
 
-  const body = [
-    easel,
-    // the pad, hung a little off square the way paper always is
-    `<g transform="rotate(-2 49 37)">
-       <rect x="15" y="12" width="68" height="50" rx="2" fill="${fill(p, 'paper')}"/>
-     </g>`,
-    `<g transform="rotate(-2 49 37)">
-       <rect x="12" y="7" width="74" height="7.6" rx="2.2" fill="${fill(p, 'gold')}"/>
-     </g>`,
-  ];
+  const LA = [31, 79], LB = [69, 76];
+  const handles = `<g fill="${fill(p, 'pink')}">
+      <path d="${taper(P, LB, 4.2, 3.4)}"/>
+      <path d="${taper(P, LA, 4.2, 3.4)}"/>
+      <path fill-rule="evenodd" d="${donut(LA[0], LA[1], 11.6, 6.3)}"/>
+      <path fill-rule="evenodd" d="${donut(LB[0], LB[1], 11, 6)}"/>
+    </g>`;
+
+  // what has already been cut out, dropped either side: offcuts, with the
+  // crooked edge the scissors left down one side of each
+  const scraps = `<g>
+      <path d="M 5 46 L 19 42.5 L 22 60 L 8.5 63.5 L 11 59 L 7 54.5 L 10.5 50 Z"
+            fill="${fill(p, 'green')}"/>
+      <path d="M 95 47 L 92 64 L 78 60 L 81 55.5 L 77.5 51 L 81.5 47.5 Z"
+            fill="${fill(p, 'pink')}"/>
+    </g>`;
+
+  const body = [scraps, blades, handles];
 
   const detail = [
-    // the mark being made: one sweep up the page with a head on the end of it
-    `<g transform="rotate(-2 49 37)">
-       <path d="M 26 47 C 36 45 43 38 48.5 30 C 51 26.4 54.6 23.6 58.5 22"
-             fill="none" stroke="${HUE.green}" stroke-opacity="0.56"
-             stroke-width="4.2" stroke-linecap="round"/>
-       <path d="M 57 13.6 L 73 20.4 L 58.5 28.6 Z" fill="${fill(p, 'green')}"/>
-     </g>`,
-    `<g transform="rotate(-2 49 37)" opacity="0.8">
-       ${bar(p, 24, 52, 26)}${bar(p, 24, 57, 17)}
-     </g>`,
+    `<circle cx="${n(P[0])}" cy="${n(P[1])}" r="3.4" fill="${fill(p, 'gold')}"/>`,
+    `<g>${star(p, 26, 11, 5)}</g>`,
   ];
 
   return {
     body, detail,
-    shadow: `<ellipse cx="50" cy="93" rx="34" ry="4"
+    shadow: `<ellipse cx="50" cy="90" rx="33" ry="4"
                fill="${fill(p, 'gold')}" opacity="0.38"/>`,
   };
 }
@@ -213,39 +212,57 @@ function dinnerOnTheRow(p) {
 }
 
 /* ------------------------------------------------------- make-a-new-friend */
-// Two speech bubbles, one each, overlapping where the two of you are getting
-// on. The overlap is left to the pigment: two washes crossing go darker on
-// their own, and that darker patch is the whole point of the drawing.
+// The bracelet you made them: one band with two threads braided through each
+// other the whole way round, knotted at the bottom and the ends left to hang.
+// Two people turning into one thing, and nothing like a conversation.
 
 function makeANewFriend(p) {
-  const bubbleA = `<g transform="rotate(-3 34 36)">
-      <rect x="7" y="14" width="56" height="40" rx="14" fill="${fill(p, 'blue')}"/>
-      <path d="M 20 49 L 33 49 L 14 69 Z" fill="${fill(p, 'blue')}"/>
+  const C = [49, 42], RX = 33, RY = 25, K = 0.60;   // K: where the inner edge sits
+  const pt = (f, a) => `${n(C[0] + RX * f * Math.cos(a))} ${n(C[1] + RY * f * Math.sin(a))}`;
+  const ell = (f) => ` M ${n(C[0] - RX * f)} ${n(C[1])}`
+    + ` a ${n(RX * f)} ${n(RY * f)} 0 1 0 ${n(RX * f * 2)} 0`
+    + ` a ${n(RX * f)} ${n(RY * f)} 0 1 0 ${n(-RX * f * 2)} 0 Z`;
+
+  // the weave: each stitch laid across the band on the slant, so the loop
+  // reads as braided thread and not as a ring
+  const seg = 12, step = (Math.PI * 2) / seg, skew = step * 0.55;
+  const hues = ['pink', 'gold', 'green', 'blue'];
+  let weave = '';
+  for (let i = 0; i < seg; i++) {
+    const a = -Math.PI / 2 + i * step;
+    weave += `<path d="M ${pt(1, a)} L ${pt(1, a + step / 2)} L ${pt(1, a + step)}`
+      + ` L ${pt(K, a + step + skew)} L ${pt(K, a + step / 2 + skew)} L ${pt(K, a + skew)} Z"`
+      + ` fill="${fill(p, hues[i % hues.length])}"/>`;
+  }
+
+  // the two ends, knotted together off the near side of the loop and left
+  // hanging — one thread each, and never a matched pair
+  const tails = `<g>
+      <path d="M 27.6 60 Q 27.8 77 33.8 92.6 L 37.8 90.6 Q 33.4 75.6 33.6 58.4 Z"
+            fill="${fill(p, 'pink')}"/>
+      <path d="M 33 64.6 Q 38.4 78 48.6 88.6 L 51.2 85.4 Q 42.4 75.6 38.6 62.6 Z"
+            fill="${fill(p, 'blue')}"/>
     </g>`;
 
-  const bubbleB = `<g transform="rotate(4 68 62)">
-      <rect x="44" y="45" width="49" height="35" rx="12.5" fill="${fill(p, 'pink')}"/>
-      <path d="M 71 74 L 82 74 L 85 89 Z" fill="${fill(p, 'pink')}"/>
-    </g>`;
-
-  const body = [bubbleA, bubbleB];
+  const body = [
+    // bare thread under the weave, the paper left showing through the loop
+    `<path fill-rule="evenodd" d="${ell(1)}${ell(K)}" fill="${fill(p, 'paper')}"/>`,
+    weave,
+    tails,
+  ];
 
   const detail = [
-    `<g transform="rotate(-3 34 36)" opacity="0.8">
-       <circle cx="21" cy="34" r="2.5" fill="${fill(p, 'sepia')}"/>
-       <circle cx="31" cy="34" r="2.5" fill="${fill(p, 'sepia')}"/>
-       <circle cx="41" cy="34" r="2.5" fill="${fill(p, 'sepia')}"/>
-     </g>`,
-    `<g transform="rotate(4 68 62)" opacity="0.8">
-       <circle cx="59" cy="63" r="2.5" fill="${fill(p, 'sepia')}"/>
-       <circle cx="68.5" cy="63" r="2.5" fill="${fill(p, 'sepia')}"/>
-       <circle cx="78" cy="63" r="2.5" fill="${fill(p, 'sepia')}"/>
-     </g>`,
+    // the knot the two ends are tied off in, wrapped across the band
+    `<g><ellipse cx="32.5" cy="58.5" rx="8.6" ry="6" transform="rotate(-48 32.5 58.5)"
+                 fill="${fill(p, 'gold')}"/>
+        ${dab(p, 35.8, 91.6, 2.8, 2.2, -32, 'pink')}
+        ${dab(p, 50, 87, 2.6, 2.1, 36, 'blue')}</g>`,
   ];
 
   return {
     body, detail,
-    shadow: null,
+    shadow: `<ellipse cx="50" cy="92" rx="32" ry="3.6"
+               fill="${fill(p, 'gold')}" opacity="0.34"/>`,
   };
 }
 

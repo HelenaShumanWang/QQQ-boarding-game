@@ -9,7 +9,7 @@
  *   late-night-chat        two mugs gone cold over your friend's drawing
  *   infodump               the talk running away uphill, bubble after bubble
  *   slept-through-class    the alarm clock, ringing to nobody
- *   roommate-conflict      two voices meeting, and the sparks where they meet
+ *   roommate-conflict      your door, both your names still taped up on it
  *   go-through-a-breakup   the heart, torn down the middle
  */
 
@@ -245,22 +245,45 @@ function sleptThroughClass(p) {
 }
 
 /* -------------------------------------------------------- roommate-conflict */
-// two voices in one small room: a bubble from each of you, overlapping where
-// you are both talking at once, with sparks struck off the overlap
+// the door of the room the two of you share, with both your names still taped
+// up on it, the one card overlapping the other. Nobody has moved out.
 
 function roommateConflict(p) {
+  const X = 16, Y = 5, W = 68, H = 89;
+
+  // the slab, with the two panels sunk into it: a second pass of the same
+  // pigment, which is all a recess ever is in watercolour
+  const slab = `<g>
+      <path d="${rrect(X, Y, W, H, 3)}" fill="${fill(p, 'gold')}"/>
+      <path d="${rrect(29, 13, 42, 22, 2.4)}${rrect(29, 71, 42, 17, 2.4)}"
+            fill="${fill(p, 'gold')}" opacity="0.62"/>
+    </g>`;
+
+  const tag = (x, y, rot, hue) => `<g transform="rotate(${rot} ${n(x + 16)} ${n(y + 7.5)})">
+      <path d="${rrect(x, y, 32, 15, 2.8)}" fill="${fill(p, hue)}"/></g>`;
+
   const body = [
-    bubble(p, 31, 35, 25, 18, 'pink', [12, 62]),
-    bubble(p, 67, 64, 24, 17, 'blue', [88, 90], true),
+    slab,
+    `<g>${tag(21, 41, -4, 'pink')}${tag(35, 53.5, 3, 'blue')}</g>`,
+    `<circle cx="76" cy="53" r="5.4" fill="${fill(p, 'green')}"/>`,
   ];
 
   const detail = [
-    `<g opacity="0.8">${line(p, 20, 29, 23)}${line(p, 20, 37, 15)}`
-      + `${line(p, 56, 58, 21)}${line(p, 56, 66, 13)}</g>`,
-    `<g>${spark(p, 50, 51, 8)}${spark(p, 63, 34, 5)}${spark(p, 37, 66, 4.2)}</g>`,
+    // a name on each, written the way every line of type in the set is
+    `<g opacity="0.72">
+       <g transform="rotate(-4 37 48.5)">${line(p, 26, 47, 22, 3)}</g>
+       <g transform="rotate(3 51 61)">${line(p, 40, 59.6, 22, 3)}</g>
+     </g>`,
+    // the light caught on the knob
+    `<ellipse cx="74.2" cy="51.2" rx="2.2" ry="1.6" transform="rotate(-34 74.2 51.2)"
+              fill="${HUE.cream}" fill-opacity="0.42"/>`,
   ];
 
-  return { body, detail, shadow: null };
+  return {
+    body, detail,
+    shadow: `<ellipse cx="50" cy="96" rx="34" ry="3.2"
+               fill="${fill(p, 'gold')}" opacity="0.4"/>`,
+  };
 }
 
 /* ------------------------------------------------------ go-through-a-breakup */

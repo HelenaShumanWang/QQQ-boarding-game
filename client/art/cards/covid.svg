@@ -209,24 +209,20 @@
        <feDisplacementMap in="SourceGraphic" in2="N" scale="9"
                           xChannelSelector="R" yChannelSelector="G" result="D"/>
        <feGaussianBlur in="D" stdDeviation="3.2"/>
-     </filter></defs><g filter="url(#rg8-w2)"><rect x="3" y="3" width="94" height="94" rx="12"
-               fill="url(#rg8-purple)" opacity="0.19"/></g><g filter="url(#rg8-halo)" opacity="0.18"><g><rect x="15" y="11" width="70" height="76" rx="2.5" fill="url(#rg8-gold)"/>
-        <rect x="15" y="11" width="70" height="76" rx="2.5" fill="url(#rg8-gold)"/>
-        <rect x="8" y="85" width="84" height="8" rx="2.5" fill="url(#rg8-gold)"/>
-        <rect x="8" y="85" width="84" height="8" rx="2.5" fill="url(#rg8-gold)"/></g><rect x="21" y="17" width="58" height="62" rx="1.5" fill="url(#rg8-sun)"/><g opacity="0.58"><circle cx="39" cy="54" r="8.4" fill="url(#rg8-purple-r)"/><path d="M 23.88 79 C 23.88 64.92 30.60 61.98 39 61.98 C 47.40 61.98 54.12 64.92 54.12 79 Z" fill="url(#rg8-purple)"/></g><g><rect x="47.6" y="17" width="4.8" height="62" fill="url(#rg8-gold)"/>
-        <rect x="21" y="43.6" width="58" height="4.8" fill="url(#rg8-gold)"/></g><g opacity="0.9">
-       <path d="M 21 17 H 40 C 37 29 32 37 22 41 Z" fill="url(#rg8-pink)"/>
-       <path d="M 79 17 H 60 C 63 29 68 37 78 41 Z" fill="url(#rg8-pink)"/>
-     </g></g><g filter="url(#rg8-w0)"><g><rect x="15" y="11" width="70" height="76" rx="2.5" fill="url(#rg8-gold)"/>
-        <rect x="15" y="11" width="70" height="76" rx="2.5" fill="url(#rg8-gold)"/>
-        <rect x="8" y="85" width="84" height="8" rx="2.5" fill="url(#rg8-gold)"/>
-        <rect x="8" y="85" width="84" height="8" rx="2.5" fill="url(#rg8-gold)"/></g></g><g filter="url(#rg8-w1)"><rect x="21" y="17" width="58" height="62" rx="1.5" fill="url(#rg8-sun)"/></g><g filter="url(#rg8-w2)"><g opacity="0.58"><circle cx="39" cy="54" r="8.4" fill="url(#rg8-purple-r)"/><path d="M 23.88 79 C 23.88 64.92 30.60 61.98 39 61.98 C 47.40 61.98 54.12 64.92 54.12 79 Z" fill="url(#rg8-purple)"/></g></g><g filter="url(#rg8-w3)"><g><rect x="47.6" y="17" width="4.8" height="62" fill="url(#rg8-gold)"/>
-        <rect x="21" y="43.6" width="58" height="4.8" fill="url(#rg8-gold)"/></g></g><g filter="url(#rg8-w0)"><g opacity="0.9">
-       <path d="M 21 17 H 40 C 37 29 32 37 22 41 Z" fill="url(#rg8-pink)"/>
-       <path d="M 79 17 H 60 C 63 29 68 37 78 41 Z" fill="url(#rg8-pink)"/>
-     </g></g><g filter="url(#rg8-d0)"><g><path d="M 61 68 h 13 l -1.8 11 h -9.4 Z" fill="url(#rg8-sepia)" opacity="0.7"/>
-        <ellipse cx="63" cy="63" rx="5" ry="3.4" transform="rotate(-26 63 63)"
-                 fill="url(#rg8-green)"/>
-        <ellipse cx="72" cy="62" rx="4.6" ry="3.2" transform="rotate(24 72 62)"
-                 fill="url(#rg8-green)"/>
-        <ellipse cx="67.5" cy="58" rx="3.6" ry="4.4" fill="url(#rg8-green)"/></g></g></svg>
+     </filter></defs><g filter="url(#rg8-w2)"><ellipse cx="50" cy="80" rx="27" ry="3.8"
+               fill="url(#rg8-purple)" opacity="0.26"/></g><g filter="url(#rg8-halo)" opacity="0.18"><g fill="url(#rg8-blue)">
+      <path d="M 26 28 C 5 33 3 64 26 70 L 26 64.5 C 11 59 12 40 26 34 Z"/>
+      <path d="M 74 28 C 95 33 97 64 74 70 L 74 64.5 C 89 59 88 40 74 34 Z"/>
+    </g><path d="M 26 27 C 40 23 60 23 74 27 C 77.5 28 79 31 79 35 L 79 59
+      C 79 64 77 67 73 68.5 C 60 73.5 40 73.5 27 68.5 C 23 67 21 64 21 59 L 21 35
+      C 21 31 22.5 28 26 27 Z" fill="url(#rg8-blue-r)"/></g><g filter="url(#rg8-w0)"><g fill="url(#rg8-blue)">
+      <path d="M 26 28 C 5 33 3 64 26 70 L 26 64.5 C 11 59 12 40 26 34 Z"/>
+      <path d="M 74 28 C 95 33 97 64 74 70 L 74 64.5 C 89 59 88 40 74 34 Z"/>
+    </g></g><g filter="url(#rg8-w1)"><path d="M 26 27 C 40 23 60 23 74 27 C 77.5 28 79 31 79 35 L 79 59
+      C 79 64 77 67 73 68.5 C 60 73.5 40 73.5 27 68.5 C 23 67 21 64 21 59 L 21 35
+      C 21 31 22.5 28 26 27 Z" fill="url(#rg8-blue-r)"/></g><g filter="url(#rg8-d0)"><g><path d="M 24 41 Q 50 45.4 76 41
+      L 76 44.6 Q 50 49 24 44.6 Z"
+      fill="#3f9cbb" fill-opacity="0.26"/><path d="M 24 54 Q 50 58.4 76 54
+      L 76 57.6 Q 50 62 24 57.6 Z"
+      fill="#3f9cbb" fill-opacity="0.26"/></g></g><g filter="url(#rg8-d1)"><ellipse cx="38" cy="36" rx="12" ry="5.4" transform="rotate(-9 38 36)"
+              fill="#fdf6ec" fill-opacity="0.34"/></g></svg>

@@ -63,18 +63,6 @@ function head(p, at, from, s, hue) {
     + ` L ${q(-s * 0.6, -s * 0.78)} Z" fill="${fill(p, hue)}"/>`;
 }
 
-// a person seen from the front: head, and shoulders running off the bottom
-function person(p, cx, cy, r, hue, foot) {
-  const sw = r * 1.8, top = cy + r * 0.95;
-  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill(p, hue, true)}"/>`
-    + `<path d="M ${(cx - sw).toFixed(2)} ${foot}`
-    + ` C ${(cx - sw).toFixed(2)} ${(top + r * 0.35).toFixed(2)}`
-    + ` ${(cx - r).toFixed(2)} ${top.toFixed(2)} ${cx} ${top.toFixed(2)}`
-    + ` C ${(cx + r).toFixed(2)} ${top.toFixed(2)}`
-    + ` ${(cx + sw).toFixed(2)} ${(top + r * 0.35).toFixed(2)} ${(cx + sw).toFixed(2)} ${foot} Z"`
-    + ` fill="${fill(p, hue)}"/>`;
-}
-
 // bunting hung on a curve, the way the festival hangs it
 function bunting(p, p0, p1, p2, n, hues) {
   const pts = [];
@@ -150,42 +138,58 @@ function tradeDay(p) {
 }
 
 /* ---------------------------------------------------------------- ai-boom */
-// AI Homework: the assignment, and the glass held over it
+// AI Homework: the assignment with a machine's mark stamped in the middle of
+// it — a chip, legs and all, its traces run up into your own lines
 
 function aiBoom(p) {
-  const LC = [66, 61], LR = 20;
+  const R = 'rotate(-5 46 50)';
+  const CX = 50, CY = 60, S = 16;
+  const d = (v) => v.toFixed(2);
+
+  const sheet = `<g transform="${R}">
+      <rect x="19" y="10" width="58" height="78" rx="2" fill="${fill(p, 'cream')}"/>
+      <rect x="19" y="10" width="58" height="78" rx="2" fill="${fill(p, 'paper')}"/>
+    </g>`;
+
+  // the legs, laid down first so they come out from under the chip
+  const legs = [-1, 0, 1].map((i) => {
+    const y = d(CY + i * 11 - 3.1);
+    return `<rect x="${d(CX - S - 7.4)}" y="${y}" width="10.4" height="6.2" rx="1.9"/>`
+      + `<rect x="${d(CX + S - 3)}" y="${y}" width="10.4" height="6.2" rx="1.9"/>`;
+  }).join('');
+
+  // the chip itself: a frame of wash with the die cut out of the middle, so
+  // the page shows through it the way the fore-edge does on the reference
+  const chip = `M ${d(CX - S)} ${d(CY - S)} h ${d(S * 2)} v ${d(S * 2)} h ${d(-S * 2)} Z`
+    + ` M ${d(CX - 6.8)} ${d(CY - 6.8)} h 13.6 v 13.6 h -13.6 Z`;
 
   const body = [
-    `<g transform="rotate(-5 42 48)">
-       <rect x="15" y="10" width="52" height="75" rx="2" fill="${fill(p, 'cream')}"/>
-       <rect x="15" y="10" width="52" height="75" rx="2" fill="${fill(p, 'paper')}"/>
-     </g>`,
-    `<circle cx="${LC[0]}" cy="${LC[1]}" r="${LR - 3.2}" fill="${fill(p, 'blue', true)}"
-             opacity="0.42"/>`,
-    `<g><rect x="80.8" y="69.5" width="7.4" height="20" rx="3.6"
-              transform="rotate(-45 84.5 79.5)" fill="${fill(p, 'gold')}"/>
-        <path fill-rule="evenodd" d="${ring(LC[0], LC[1], LR, LR - 3.4)}"
-              fill="${fill(p, 'gold')}"/></g>`,
+    sheet,
+    `<g transform="${R}" fill="${fill(p, 'gold')}">${legs}</g>`,
+    `<g transform="${R}"><path fill-rule="evenodd" d="${chip}"
+         fill="${fill(p, 'purple')}"/></g>`,
   ];
 
   const detail = [
-    `<g transform="rotate(-5 42 48)" opacity="0.8">
-       ${line(p, 23, 21, 34, 2.8)}${line(p, 23, 29, 26)}
-       ${line(p, 23, 36, 30)}${line(p, 23, 43, 19)}
+    `<g transform="${R}" opacity="0.8">
+       ${line(p, 26, 17, 40, 2.8)}${line(p, 26, 25, 31)}${line(p, 26, 33, 35)}
+       ${line(p, 26, 80, 22)}
      </g>`,
-    `<g clip-path="url(#${p}glass)" opacity="0.9">
-       ${line(p, 52, 52, 29, 4.4)}${line(p, 52, 63, 21, 4.4)}
-       ${spark(p, 73, 72, 5.4, 'purple')}
+    // the traces, coming off the top of the chip and running into the writing
+    `<g transform="${R}" opacity="0.8">
+       <rect x="42.6" y="36" width="2.8" height="9" rx="1.4" fill="${fill(p, 'gold')}"/>
+       <circle cx="44" cy="36.5" r="2.9" fill="${fill(p, 'gold')}"/>
+       <rect x="56.6" y="38" width="2.8" height="7" rx="1.4" fill="${fill(p, 'gold')}"/>
+       <circle cx="58" cy="38.5" r="2.6" fill="${fill(p, 'gold')}"/>
+       ${spark(p, CX, CY, 5.2, 'purple')}
      </g>`,
-    `<g opacity="0.85">${spark(p, 24, 16, 5.4, 'purple')}${spark(p, 34, 8, 3.4, 'purple')}</g>`,
+    `<g opacity="0.85">${spark(p, 85, 19, 5.4, 'purple')}${spark(p, 92, 9, 3.4, 'purple')}</g>`,
   ];
 
   return {
     body, detail,
-    shadow: `<ellipse cx="46" cy="92" rx="33" ry="3.6"
+    shadow: `<ellipse cx="46" cy="93" rx="33" ry="3.6"
                fill="${fill(p, 'gold')}" opacity="0.4"/>`,
-    extraDefs: `<clipPath id="${p}glass">
-        <circle cx="${LC[0]}" cy="${LC[1]}" r="${LR - 3.4}"/></clipPath>`,
   };
 }
 
@@ -239,37 +243,38 @@ function aiAdvances(p) {
 }
 
 /* ------------------------------------------------------------------ covid */
-// everyone goes home and the dorm goes quiet: one window still lit
+// everyone goes home and the dorm goes quiet: the mask, hung up by its loops,
+// pale and soft and nobody wearing it
 
 function covid(p) {
-  const body = [
-    `<g><rect x="15" y="11" width="70" height="76" rx="2.5" fill="${fill(p, 'gold')}"/>
-        <rect x="15" y="11" width="70" height="76" rx="2.5" fill="${fill(p, 'gold')}"/>
-        <rect x="8" y="85" width="84" height="8" rx="2.5" fill="${fill(p, 'gold')}"/>
-        <rect x="8" y="85" width="84" height="8" rx="2.5" fill="${fill(p, 'gold')}"/></g>`,
-    `<rect x="21" y="17" width="58" height="62" rx="1.5" fill="url(#${p}sun)"/>`,
-    `<g opacity="0.58">${person(p, 39, 54, 8.4, 'purple', 79)}</g>`,
-    `<g><rect x="47.6" y="17" width="4.8" height="62" fill="${fill(p, 'gold')}"/>
-        <rect x="21" y="43.6" width="58" height="4.8" fill="${fill(p, 'gold')}"/></g>`,
-    `<g opacity="0.9">
-       <path d="M 21 17 H 40 C 37 29 32 37 22 41 Z" fill="${fill(p, 'pink')}"/>
-       <path d="M 79 17 H 60 C 63 29 68 37 78 41 Z" fill="${fill(p, 'pink')}"/>
-     </g>`,
-  ];
+  // the loops, laid down first so they go behind the mask
+  const loops = `<g fill="${fill(p, 'blue')}">
+      <path d="M 26 28 C 5 33 3 64 26 70 L 26 64.5 C 11 59 12 40 26 34 Z"/>
+      <path d="M 74 28 C 95 33 97 64 74 70 L 74 64.5 C 89 59 88 40 74 34 Z"/>
+    </g>`;
+
+  const mask = `<path d="M 26 27 C 40 23 60 23 74 27 C 77.5 28 79 31 79 35 L 79 59
+      C 79 64 77 67 73 68.5 C 60 73.5 40 73.5 27 68.5 C 23 67 21 64 21 59 L 21 35
+      C 21 31 22.5 28 26 27 Z" fill="${fill(p, 'blue', true)}"/>`;
+
+  const body = [loops, mask];
+
+  // the pleats: the mask's own pigment, gathered, never a drawn line
+  const pleat = (y) => `<path d="M 24 ${y} Q 50 ${y + 4.4} 76 ${y}
+      L 76 ${y + 3.6} Q 50 ${y + 8} 24 ${y + 3.6} Z"
+      fill="${HUE.blue}" fill-opacity="0.26"/>`;
 
   const detail = [
-    `<g><path d="M 61 68 h 13 l -1.8 11 h -9.4 Z" fill="${fill(p, 'sepia')}" opacity="0.7"/>
-        <ellipse cx="63" cy="63" rx="5" ry="3.4" transform="rotate(-26 63 63)"
-                 fill="${fill(p, 'green')}"/>
-        <ellipse cx="72" cy="62" rx="4.6" ry="3.2" transform="rotate(24 72 62)"
-                 fill="${fill(p, 'green')}"/>
-        <ellipse cx="67.5" cy="58" rx="3.6" ry="4.4" fill="${fill(p, 'green')}"/></g>`,
+    `<g>${pleat(41)}${pleat(54)}</g>`,
+    // the light on it, the way the light sits on the reference masks
+    `<ellipse cx="38" cy="36" rx="12" ry="5.4" transform="rotate(-9 38 36)"
+              fill="${HUE.cream}" fill-opacity="0.34"/>`,
   ];
 
   return {
     body, detail,
-    shadow: `<rect x="3" y="3" width="94" height="94" rx="12"
-               fill="${fill(p, 'purple')}" opacity="0.19"/>`,
+    shadow: `<ellipse cx="50" cy="80" rx="27" ry="3.8"
+               fill="${fill(p, 'purple')}" opacity="0.26"/>`,
   };
 }
 

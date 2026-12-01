@@ -6,7 +6,7 @@
  *
  *   arts             a painter's palette, still wet, with the brush laid across it
  *   engineering      two gears, the big one turning the small one
- *   humanities       a book lying open, its covers showing round the pages
+ *   humanities       a quill stood in its inkpot, the feather still on it
  *   social-sciences  three people stood together
  */
 
@@ -155,68 +155,51 @@ function engineering(p) {
 }
 
 /* ------------------------------------------------------------- humanities */
-// a book lying open: the covers showing all round, the pages lifting off the
-// spine, three lines of type on each side
+// the quill, stood in the ink: one object for the whole subject, and no book,
+// because two other cards in the game are already books
 
 function humanities(p) {
-  const tilt = `rotate(-2 50 63)`;
-  // side = -1 left page, +1 right page
-  const page = (side) => {
-    const s = (x) => (50 + side * x).toFixed(2);
-    return `M 50 44.5 Q ${s(19)} 47 ${s(38)} 54.5 L ${s(38)} 73.5 Q ${s(19)} 68.5 50 67 Z`;
-  };
-  // the boards, showing a good hand's width all round the paper
-  const cover = (side) => {
-    const s = (x) => (50 + side * x).toFixed(2);
-    return `M 50 47 Q ${s(19)} 50.5 ${s(45.5)} 58 L ${s(45.5)} 79 Q ${s(19)} 73 50 71.5 Z`;
-  };
-  // a leaf part-turned, so it is a book of many pages and not two boards
-  const leaf = (side) => {
-    const s = (x) => (50 + side * x).toFixed(2);
-    return `M 50 45.5 Q ${s(17)} 49.5 ${s(31)} 55.5 L ${s(31)} 70 Q ${s(17)} 66 50 65 Z`;
-  };
+  const T = `rotate(34 33 68)`;             // the quill leans out of the bottle
 
-  // lines of type: uneven, as a paragraph is, and never ruled
-  const type = (side) => {
-    const cx = 50 + side * 24;
-    const w = side < 0 ? [19, 20, 13] : [18, 20, 16];
-    return `<g transform="${tilt}" opacity="0.5">
-        <g transform="rotate(${side * 10} ${cx} 61)">
-          ${line(p, cx - 10, 55.6, w[0], 1.9)}
-          ${line(p, cx - 10, 60.1, w[1], 1.9)}
-          ${line(p, cx - 10, 64.6, w[2], 1.9)}
-        </g>
-      </g>`;
-  };
+  // the feather: one pale vane, fuller down its left side the way a flight
+  // feather is, with the shaft laid up the middle of it and the bare calamus
+  // carrying on down into the ink
+  const quill = `<g transform="${T}">
+      <path d="M 33 -2 C 19.5 14 17 39 25.5 57 L 33 62.5 L 39.5 57
+               C 48 39 45.5 15 33 -2 Z" fill="${fill(p, 'paper')}"/>
+      <path d="M 31.2 72 L 34.8 72 L 34 8 L 32 8 Z" fill="${fill(p, 'gold')}"/>
+    </g>`;
 
-  const body = [
-    `<g transform="${tilt}">
-       <path d="${cover(-1)}" fill="${fill(p, 'purple')}"/>
-       <path d="${cover(1)}" fill="${fill(p, 'purple')}"/></g>`,
-    // one wash of cream on the paper: laid twice it goes grey and the book
-    // stops looking like paper
-    `<g transform="${tilt}">
-       <path d="${page(-1)}" fill="${fill(p, 'cream')}"/>
-       <path d="${page(1)}" fill="${fill(p, 'cream')}"/></g>`,
-    `<g transform="${tilt}" opacity="0.7">
-       <path d="${leaf(-1)}" fill="${fill(p, 'paper')}"/>
-       <path d="${leaf(1)}" fill="${fill(p, 'paper')}"/></g>`,
-  ];
+  // the bottle: squat, shouldered, with a collar at the neck — never the
+  // straight-sided pot that would make the feather a houseplant
+  const bottle = `<g>
+      <rect x="25.6" y="58" width="15" height="12" rx="2" fill="${fill(p, 'blue')}"/>
+      <path d="M 16.6 68.5 L 49.4 68.5 L 47.6 87.6 C 47.3 90.4 41.6 91.5 33 91.5
+               C 24.4 91.5 18.7 90.4 18.4 87.6 Z" fill="${fill(p, 'blue')}"/>
+      <rect x="22.6" y="52.6" width="21" height="7.6" rx="2.6" fill="${fill(p, 'gold')}"/>
+    </g>`;
+
+  // the barbs: short bars swept back off the shaft, the same warm pale mark
+  // every line of type in the set is made of
+  const barb = (y, side, w) =>
+    `<g transform="rotate(${side * 36} 33 ${y})">`
+    + line(p, side < 0 ? 33 - w : 33, y - 1.4, w, 2.8) + `</g>`;
+  const barbs = [[12, 8.5], [21, 10], [30, 10], [39, 9], [48, 7]]
+    .map(([y, w]) => barb(y, -1, w) + barb(y, 1, w * 0.84)).join('');
+
+  const body = [quill, bottle];
 
   const detail = [
-    type(-1) + type(1),
-    // the gutter: the shade that gathers where the pages fall into the spine,
-    // a soft wash and not a drawn line
-    `<g transform="${tilt}">
-       <path d="M 47.8 45.4 Q 49.2 56 48.2 67 L 51.8 67 Q 50.8 56 52.2 45.4 Z"
-             fill="${HUE.sepia}" fill-opacity="0.2"/>
-     </g>`,
+    `<g transform="${T}" opacity="0.52">${barbs}</g>`,
+    // the ink itself, stood in the bottom of the glass
+    `<path d="M 18.2 79.5 L 47.8 79.5 L 47.6 87.6 C 47.3 90.4 41.6 91.5 33 91.5
+             C 24.4 91.5 18.7 90.4 18.4 87.6 Z" fill="${HUE.purple}" fill-opacity="0.46"/>`,
   ];
 
   return {
     body, detail,
-    shadow: `<ellipse cx="50" cy="84" rx="40" ry="4.6"
-               fill="${fill(p, 'gold')}" opacity="0.42"/>`,
+    shadow: `<ellipse cx="37" cy="91" rx="30" ry="4.2"
+               fill="${fill(p, 'gold')}" opacity="0.4"/>`,
   };
 }
 
