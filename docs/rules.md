@@ -10,9 +10,10 @@ says which is which.
 
 Three gold stars.
 
-You get a star every time a project next to you is finished. The catch is that
-you cannot finish one on your own, and the person who shares it with you gets a
-star at exactly the same moment.
+You get a gold star by turning a project in. The catch is that you cannot fill
+one on your own. Both neighbours build it, everything either of them puts in
+counts, and the star goes to whoever puts the last card in. A setting gives one
+to each of them instead, which is the game the rules doc started from.
 
 ## Setting up
 
@@ -38,8 +39,9 @@ Three decks sit in the middle:
 * **Research**, in blue. Fifteen cards, mostly IQ with a little FQ.
 * **Social**, in purple. Twelve cards, and nearly all of the EQ in the game.
 
-The three Changing World cards are shuffled into those decks at random, so
-nobody knows which deck is about to change the world.
+The nine Changing World cards are shuffled in three to a deck, each into the
+deck named on its own card, so the printed back and the deck it is dealt from
+always agree. Nobody knows when one is about to turn up.
 
 Everybody starts with three cards, one from each deck.
 
@@ -78,12 +80,18 @@ You can also end your turn having put in nothing at all. Holding cards back
 until you can finish something in one go is a real move, and often the right
 one.
 
+One card always stays in your hand. The only card you may play out of your last
+one is the card that wins you the game. It is a setting, and it is on.
+
 ## Finishing a project
 
 The moment a project has all the IQ, EQ and FQ it asked for:
 
-* **Both players who share it take a gold star.** The one who placed the last
-  card and the one on the other side. There is no difference between them.
+* **The player who put the last card in takes the gold star.** Both neighbours
+  build the project and everything either of them put in counts, but one star is
+  handed out, not two, and it goes to whoever turns it in. That is the setting
+  "only the player who turns it in gets the star", and it is on. Turn it off and
+  both neighbours take one.
 * Any points over what it asked for are wasted. The app counts this up, because
   Kate flagged it as a real decision at the table.
 * The cards in it go to the discard piles, where they can come round again.
@@ -97,8 +105,9 @@ First player to three stars wins.
 This is the part that makes 3Q what it is, so it is worth saying plainly.
 
 Every project has exactly two owners, the players on either side of it. Both of
-them can put cards in. Both of them get a star when it is done. Neither of them
-can do it alone, because the game is long and the decks are thin.
+them can put cards in, and the star goes to whichever of them puts the last card
+in. Neither of them can do it alone, because the game is long and the decks are
+thin.
 
 That also means you are in two partnerships at once, one on each side, and they
 are pulling you in different directions. The player across the table shares
@@ -106,18 +115,40 @@ nothing with you at all.
 
 ## Changing World cards
 
-There are three of them, shuffled in among the ordinary cards. Drawing one is
-not your draw for the turn. It happens to the whole table, and then **you draw
-again** and your turn carries on as normal.
+There are nine of them, three in each deck. Drawing one is not your draw for the
+turn. It happens to the whole table, and then **you draw again** and your turn
+carries on as normal.
 
-| Card | What happens |
-| --- | --- |
-| **Trade Day** | Every player may swap one card with the player across from them. Either side can decline, and then that pair does not trade. |
-| **AI Boom** | Every player discards one class card. Anybody holding no class card is simply skipped. |
-| **Campus Festival** | Every player draws one social card. |
+Seven of them happen and are gone.
 
-For Trade Day and AI Boom the app waits for everybody to answer, not just the
-player whose turn it is, so all four of you are doing something at once.
+| Card | Deck | What happens |
+| --- | --- | --- |
+| **AI Homework** | Class | Every player discards one class card. Anybody holding no class card is simply skipped. |
+| **AI Advances** | Class | Every unfinished project is swept away and replaced. The cards already in them go to the discard piles. |
+| **Career Fair** | Research | Trade day. Every player may swap one card with the player across from them. Either side can decline, and then that pair does not trade. |
+| **Patent Acquired** | Research | Whoever drew it picks one unfinished project to send back to the start. The project across the table from it goes back too. |
+| **Campus Festival** | Social | Every player draws two social cards. |
+| **COVID** | Social | Anyone holding a social card sits out their next turn. |
+| **Greek Life** | Social | Everyone draws a social card, reads it, and gives it to a player of their choice. |
+
+Two of them stay. They are put down beside the board and they collect cards
+across turns, from anybody.
+
+| Card | Deck | What happens |
+| --- | --- | --- |
+| **Specialization** | Class | Stays on the table. The player who puts the second class card of a matching subject on it finishes a project at once and takes the star alone. |
+| **PhD Defense** | Research | Stays on the table. The player who puts the third research card on it finishes a project at once and takes the star alone. |
+
+A card you put on one of those two is a card you do not put into a project, and
+putting cards on one does not use up your project for the turn. When the set is
+complete the player who completed it picks one of the two projects beside them,
+and that project is finished outright whatever it was still short of. Anybody at
+the table can feed either card, so one of them being nearly full is a reason to
+hurry.
+
+For the cards that ask something of everybody, the app waits for all four
+answers, not just the player whose turn it is, so the whole table is doing
+something at once.
 
 ## The cards that do something
 
@@ -135,11 +166,11 @@ Most cards are just numbers. Five are not.
 
 The game ends the moment somebody reaches three stars.
 
-**Two people often reach it at the same time**, because a single project hands
-out two stars. When that happens they share the win, and the app says so. The
-rules doc treats winning together as a feature rather than a problem, so that is
-the default. There is a setting called "one winner, not two" that gives the win to
-whoever placed the last card instead.
+**Two people can reach it at the same time**, but only with the star given to
+both neighbours, because then a single project hands out two stars at once. When
+that happens they share the win, and the app says so. The rules doc treats
+winning together as a feature rather than a problem. The setting "one winner,
+not two" gives the win to whoever placed the last card instead.
 
 If forty rounds go by and nobody has three stars, the app stops the game and
 records it as unfinished, with whoever has the most stars on top. This is not
@@ -158,7 +189,9 @@ Both the pass-and-play setup screen and the online lobby show the same list.
 | **Short game** | Every project costs 60 percent as much. |
 | **Stars needed to win** | Three by default. Anything from one to five. |
 | **Shuffle the discards back in** | On by default. With it off, a deck that runs out stays out. |
-| **One winner, not two** | Off by default. Turning it on breaks a shared win in favour of whoever placed the last card. |
+| **Only the player who turns it in gets the star** | On by default. Off gives a star to both neighbours instead. |
+| **Always keep a card in hand** | On by default. You may never empty your hand, except with the card that wins you the game. |
+| **One winner, not two** | Off by default. Only matters with the star given to both neighbours, where it breaks a shared win in favour of whoever placed the last card. |
 
 All the numbers behind these live in `data/`, as plain JSON. Change a number
 there and the game changes. No code involved.
@@ -174,10 +207,11 @@ is where each one stands now.
 to five. Kate's note in the doc leans towards a star count rather than a race to
 a fixed round, and that is what got built.
 
-**Who shares the win when two people finish together?** Both of them, by
-default. The doc calls winning together a feature, so that is what ships. If you
-want to test the other way, "one winner, not two" gives it to whoever placed the
-last card.
+**Who gets the star for a finished project?** Whoever put the last card in, by
+default. That came out of Kate's feedback after the first playtest: one star per
+project, to the player who turns it in. Turning the setting off goes back to a
+star for each neighbour, which is what the rules doc started from, and then "one
+winner, not two" decides a win reached by two people at once.
 
 **What should projects cost?** This is the one the app can really help with.
 Four size settings ship, and the simulator plays hundreds of games at each so
@@ -202,12 +236,15 @@ is baked into the board and into the code, because it is what makes the two
 partnerships pull against each other. Changing it would be a real rewrite, not a
 setting.
 
-**How many Changing World cards should there be?** Three ship, which is what the
-doc describes. Adding more is a matter of adding them to
-`data/changing-world-cards.json`, and the engine will shuffle them in and play
-them, as long as they use an effect it already knows: everyone draws, everyone
-discards, trade across, skip a turn, or discard from hand. A genuinely new kind
-of effect needs code.
+**How many Changing World cards should there be?** Nine ship, three to a deck,
+which is every card on the team's list. Three in each deck is a choice the app
+made so that the printed packs are even; nothing says it has to stay that way.
+Adding another is a matter of adding it to `data/changing-world-cards.json`, and
+the engine will shuffle it into the deck it names and play it, as long as it uses
+an effect the engine already knows: everyone draws, everyone discards, trade
+across, skip a turn, discard from hand, send a project back, sweep the projects,
+pass a card to somebody, or stay on the table and collect cards. A genuinely new
+kind of effect needs code.
 
 **The goal cards idea.** Not built. Nothing in the app points towards it yet, so
 this one is still entirely yours.

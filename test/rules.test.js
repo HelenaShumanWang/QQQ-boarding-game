@@ -1290,3 +1290,119 @@ test('a Changing World card is dealt into the deck it names, every game', () => 
     }
   }
 });
+
+/* ------------------------------------------- the cards that stay on the table */
+
+/** A game with that standing card already down, and seat 0 in its work step. */
+function withStanding(seed, cardId) {
+  let state = stacked(fresh(seed), 'research', cardId);
+  state.turn.seat = 0;
+  state.turn.phase = 'draw';
+  state = applyAction(state, { type: 'drawCard', seat: 0, deck: 'research' }, data).state;
+  return state;
+}
+
+const subjectsOf = (deck, title) => data.decks[deck].cards.filter((c) => c.title === title).map((c) => c.id);
+
+test('a standing Changing World card goes on the table instead of settling', () => {
+  const start = stacked(fresh('standing-opens'), 'research', 'specialization');
+  const { state, events } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'research' }, data);
+
+  assert.strictEqual(state.turn.pending, null, 'it asked something instead of just going down');
+  assert.strictEqual(state.standing.length, 1, 'the card is not on the table');
+  assert.strictEqual(state.standing[0].cardId, 'specialization');
+  assert.deepStrictEqual(state.standing[0].cards, [], 'it came down with cards already on it');
+  assert.ok(kinds(events).includes('standingOpened'), 'the screen was never told it went down');
+  assert.strictEqual(state.turn.seat, 0, 'somebody else took over the turn');
+  assert.strictEqual(state.turn.phase, 'draw', 'the player who drew it should draw again');
+});
+
+test('only cards of the right kind go on a standing card', () => {
+  let state = withStanding('standing-kind', 'phd-defense');
+  state = working(state, 0);
+  const social = data.decks.social.cards[0].id;
+  const research = data.decks.research.cards.filter((c) => c.effect === undefined).slice(0, 4).map((c) => c.id);
+  state = holding(state, 0, social, ...research);
+
+  assert.throws(
+    () => applyAction(state, { type: 'placeOnStanding', seat: 0, standing: 0, cardIds: [social] }, data),
+    /only research cards go on that one/,
+    'a social card was allowed onto PhD Defense',
+  );
+  const after = applyAction(state, { type: 'placeOnStanding', seat: 0, standing: 0, cardIds: [research[0]] }, data).state;
+  assert.strictEqual(after.standing[0].cards.length, 1, 'the research card did not go on');
+  assert.ok(!after.players[0].hand.includes(research[0]), 'the card is still in hand as well');
+  assert.strictEqual(after.turn.pending, null, 'one of three finished the set');
+});
+
+test('Specialization wants two of the same subject, not two class cards', () => {
+  let state = withStanding('standing-matching', 'specialization');
+  state = working(state, 0);
+  const arts = subjectsOf('class', 'Arts');
+  const engineering = subjectsOf('class', 'Engineering');
+  assert.ok(arts.length >= 2 && engineering.length >= 1, 'the class deck changed shape');
+
+  // one Arts and one Engineering is two class cards and no match
+  let mixed = holding(state, 0, arts[0], engineering[0], data.decks.social.cards[0].id);
+  mixed = applyAction(mixed, { type: 'placeOnStanding', seat: 0, standing: 0, cardIds: [arts[0], engineering[0]] }, data).state;
+  assert.strictEqual(mixed.turn.pending, null, 'two different subjects completed it');
+  assert.strictEqual(mixed.standing.length, 1, 'the card left the table without being completed');
+
+  // two Arts is a match
+  let same = holding(state, 0, arts[0], arts[1], data.decks.social.cards[0].id);
+  same = applyAction(same, { type: 'placeOnStanding', seat: 0, standing: 0, cardIds: [arts[0], arts[1]] }, data).state;
+  assert.strictEqual(same.turn.pending?.kind, 'standingFinish', 'two of one subject did not complete it');
+  assert.deepStrictEqual(same.turn.pending.waiting, [0], 'somebody else was asked to choose');
+});
+
+test('completing a standing card finishes a project and gives that player the star alone', () => {
+  // Under the shared credit rule, so that "take all the credit" is seen to
+  // beat the rule rather than just agreeing with it.
+  let state = withStanding('standing-finish', 'specialization');
+  state.rules.creditForProject = 'both';
+  state = working(state, 0);
+  const arts = subjectsOf('class', 'Arts');
+  state = holding(state, 0, arts[0], arts[1], data.decks.social.cards[0].id);
+
+  const target = slotsForSeat(0, 4).find((i) => state.slots[i]?.projectId);
+  const projectId = state.slots[target].projectId;
+  const before = state.players.map((p) => p.stars);
+
+  let mid = applyAction(state, { type: 'placeOnStanding', seat: 0, standing: 0, cardIds: [arts[0], arts[1]] }, data).state;
+  assert.deepStrictEqual(mid.turn.pending.options.sort(), slotsForSeat(0, 4).filter((i) => mid.slots[i]?.projectId).sort());
+
+  const { state: after, events } = applyAction(mid, { type: 'worldChoice', seat: 0, slot: target }, data);
+
+  assert.deepStrictEqual(
+    after.players.map((p) => p.stars), [before[0] + 1, before[1], before[2], before[3]],
+    'the star did not go to that player alone',
+  );
+  const finished = events.find((e) => e.type === 'projectFinished');
+  assert.deepStrictEqual(finished.takers, [0], 'the finished project named the wrong taker');
+  assert.notStrictEqual(after.slots[target].projectId, projectId, 'the project was not finished');
+  assert.strictEqual(after.standing.length, 0, 'the card is still on the table after being used');
+  for (const id of [arts[0], arts[1]]) {
+    assert.ok(after.decks.class.discard.includes(id), `${id} was put on the card and never reached a discard pile`);
+  }
+  assert.strictEqual(after.turn.committedSlot, -1, 'the turn should be closed for building after a finish');
+});
+
+test('a standing card loses no cards from the game', () => {
+  let state = withStanding('standing-count', 'specialization');
+  state = working(state, 0);
+  const arts = subjectsOf('class', 'Arts');
+  state = holding(state, 0, arts[0], arts[1], data.decks.social.cards[0].id);
+  const everywhere = (st) => {
+    const bag = [];
+    for (const deck of DECKS) bag.push(...st.decks[deck].draw, ...st.decks[deck].discard);
+    for (const player of st.players) bag.push(...player.hand);
+    for (const slot of st.slots) bag.push(...slot.cards.map((e) => e.cardId));
+    for (const stand of st.standing) bag.push(...stand.cards.map((e) => e.cardId));
+    return bag.filter((id) => !data.changingWorldById[id]).sort();
+  };
+  const before = everywhere(state);
+  let after = applyAction(state, { type: 'placeOnStanding', seat: 0, standing: 0, cardIds: [arts[0], arts[1]] }, data).state;
+  const target = after.turn.pending.options[0];
+  after = applyAction(after, { type: 'worldChoice', seat: 0, slot: target }, data).state;
+  assert.deepStrictEqual(everywhere(after), before, 'cards went missing through the standing card');
+});

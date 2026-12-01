@@ -54,41 +54,12 @@ const CARD_H = Math.round(CARD_W / ASPECT);   // 77mm
 const data = JSON.parse(readFileSync(join(ROOT, 'data', 'changing-world-cards.json'), 'utf8'));
 
 /**
- * The two from Kate's doc the app does not run yet. Both need a Changing
- * World card that stays on the table and collects cards across turns, which
- * the engine has no idea about, so they are not in data/ where the app would
- * deal them and do nothing. A person at a table can just follow the rule.
- */
-const NOT_IN_THE_APP = [
-  {
-    id: 'specialization',
-    title: 'Specialization',
-    deck: 'class',                // matching class cards are put on it
-    blurb: 'Two of the same, and the room listens.',
-    instruction: 'First player to put two matching subject class cards on this card '
-      + 'uses it to finish a project at once and take all the credit.',
-  },
-  {
-    id: 'phd-defense',
-    title: 'PhD Defense',
-    deck: 'research',             // research cards are put on it
-    blurb: 'Years of it, defended in an afternoon.',
-    instruction: 'First player to put three research cards on this card uses it to '
-      + 'finish a project at once and take all the credit.',
-  },
-];
-
-/**
  * Which deck each card is shuffled into, and so which back it is printed on.
- * The seven the app runs carry it in data/, which is where the game reads it
- * too: the printed back and the deck the card is dealt into have to agree,
- * and two copies of that fact would not stay in step. Only the two the app
- * does not run are named here, beside the cards themselves.
+ * Every card carries it in data/, which is where the game reads it too: the
+ * printed back and the deck the card is dealt into have to agree, and two
+ * copies of that fact would not stay in step.
  */
-const DECK_OF = Object.fromEntries([
-  ...data.cards.map((c) => [c.id, c.deck]),
-  ...NOT_IN_THE_APP.map((c) => [c.id, c.deck]),
-]);
+const DECK_OF = Object.fromEntries(data.cards.map((c) => [c.id, c.deck]));
 
 for (const [id, deck] of Object.entries(DECK_OF)) {
   if (!deck) throw new Error(`${id} does not say which deck it goes into`);
@@ -124,7 +95,7 @@ const strip = (c) => {
   </div>`;
 };
 
-const ALL = [...data.cards, ...NOT_IN_THE_APP];
+const ALL = data.cards;
 const byDeck = (deck) => ALL.filter((c) => DECK_OF[c.id] === deck);
 
 const page = `<!doctype html><meta charset="utf-8">
@@ -202,9 +173,6 @@ ${Object.keys(DECK_NAME).map((deck) => {
     <p class="how">Cut round the dashed line. Fold on the solid line down the middle, so the
       ${DECK_NAME[deck]} back ends up behind the face, and glue. Print at 100%, no scaling to fit.</p>
     <div class="strips">${cards.map(strip).join('')}</div>
-    ${cards.some((c) => NOT_IN_THE_APP.some((n) => n.id === c.id))
-      ? '<p class="note">Specialization and PhD Defense are played by hand: the digital version does not run them yet.</p>'
-      : ''}
   </div>`;
 }).join('')}`;
 

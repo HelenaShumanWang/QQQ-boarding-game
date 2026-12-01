@@ -37,6 +37,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     screen: root.querySelector('.table'),
     stage: root.querySelector('#stage'),
     nearRail: root.querySelector('#near-rail'),
+    standingRail: root.querySelector('#standing-rail'),
     strip: root.querySelector('#seat-strip'),
     hand: root.querySelector('#hand'),
     handTitle: root.querySelector('#hand-title'),
@@ -74,8 +75,11 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     const style = getComputedStyle(stageWrap);
     const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
     const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-    const taken = [el.nearRail, el.strip]
-      .filter((n) => n.offsetParent !== null)
+    // Everything in the column that is not the board. The standing rail has
+    // to be in here: it appears mid game, and a board sized without it runs
+    // off the top the moment a Changing World card stays on the table.
+    const taken = [el.nearRail, el.strip, el.standingRail]
+      .filter((n) => n && n.offsetParent !== null)
       .reduce((sum, n) => sum + n.offsetHeight + 10, 0);
     const room = stageWrap.getBoundingClientRect();
     // 220 was a floor the board could not go under, so in a short window the
@@ -108,6 +112,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     renderSeats();
     renderDecks();
     renderSlots();
+    renderStanding();
     renderHand();
     renderActions();
     fitStage();
@@ -253,6 +258,102 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       .map((n) => n.cloneNode(true));
     el.nearRail.replaceChildren(...rail);
     wireRail();
+  }
+
+  /**
+   * The Changing World cards sitting on the table. Each shows the card, what
+   * has been put on it so far, and what it is still waiting for, because a
+   * card you are racing somebody for is no use if you cannot see how close
+   * they are.
+   */
+  function renderStanding() {
+    const standing = view.standing ?? [];
+    el.standingRail.replaceChildren();
+    el.standingRail.hidden = standing.length === 0;
+    // The board has to give up some height for this rail, and on a phone the
+    // two reachable projects give up some too, so the whole column still fits.
+    el.screen.classList.toggle('has-standing', standing.length > 0);
+    if (standing.length === 0) return;
+
+    standing.forEach((stand, index) => {
+      const box = document.createElement('div');
+      box.className = 'standing';
+      box.dataset.standing = String(index);
+      box.append(worldCard(data, stand.cardId));
+
+      const body = document.createElement('div');
+      body.className = 'standing-body';
+
+      // The picture of the card is too small to read at this size, so the
+      // name is written out beside it.
+      const name = document.createElement('p');
+      name.className = 'standing-name';
+      name.textContent = data.anyById[stand.cardId]?.title ?? '';
+      body.append(name);
+
+      const note = document.createElement('p');
+      note.className = 'standing-note';
+      note.textContent = waitingFor(stand);
+      body.append(note);
+      box.append(body);
+
+      const canDrop = canCommitNow()
+        && (view.players[showing]?.hand ?? []).some((id) => data.deckOf[id] === stand.deck);
+      box.classList.toggle('droppable', canDrop);
+      box.addEventListener('click', () => tapStanding(index));
+      el.standingRail.append(box);
+    });
+
+    // Said once under the rail instead of on every card. Two copies of the
+    // same sentence cost a phone most of its board.
+    const foot = document.createElement('p');
+    foot.className = 'standing-foot';
+    foot.textContent = standing.length === 1
+      ? 'Whoever puts the last card on it finishes a project and takes the star.'
+      : 'Whoever puts the last card on one of these finishes a project and takes the star.';
+    el.standingRail.append(foot);
+  }
+
+  /** What a standing card still needs, in the words a player would use. */
+  function waitingFor(stand) {
+    const label = DECK_LABEL[stand.deck];
+    if (!stand.matching) {
+      const left = Math.max(0, stand.count - stand.cards.length);
+      return left === 0
+        ? 'It has what it needs.'
+        : `Needs ${left} more ${label} card${left === 1 ? '' : 's'}.`;
+    }
+    const counts = {};
+    for (const entry of stand.cards) {
+      const subject = data.cardById[entry.cardId]?.title ?? '';
+      counts[subject] = (counts[subject] ?? 0) + 1;
+    }
+    const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    const need = `Needs ${stand.count} ${label} cards of one subject.`;
+    return best ? `${need} ${best[1]} ${best[0]} so far.` : need;
+  }
+
+  /** Put the cards you have picked onto a card on the table. */
+  function tapStanding(index) {
+    const stand = view.standing?.[index];
+    if (!stand) return;
+    if (!canCommitNow()) {
+      banner(heldBackByHandRule()
+        ? 'That is your last card, and it does not finish the game. Keep one in hand.'
+        : 'Nothing more goes down this turn.');
+      return;
+    }
+    const mine = [...picked].filter((id) => data.deckOf[id] === stand.deck);
+    if (picked.size === 0) {
+      banner(`Pick a ${DECK_LABEL[stand.deck]} card first, then tap this again.`);
+      return;
+    }
+    if (mine.length === 0) {
+      banner(`Only ${DECK_LABEL[stand.deck]} cards go on that one.`);
+      return;
+    }
+    picked.clear();
+    send({ type: 'placeOnStanding', seat: showing, standing: index, cardIds: mine });
   }
 
   function wireRail() {
@@ -596,6 +697,14 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       return banner(`${card.title}. ${card.instruction ?? card.blurb ?? ''}`.trim(), 3800);
     }
     if (event.type === 'turnSkipped') return banner(`${view.players[event.seat].name} sits this one out.`);
+    if (event.type === 'standingOpened') {
+      const card = data.changingWorldById[event.cardId];
+      return banner(`${card?.title ?? 'A card'} stays on the table now.`, 3400);
+    }
+    if (event.type === 'placedOnStanding' && event.seat !== showing) {
+      return banner(`${view.players[event.seat].name} put ${event.cardIds.length} card`
+        + `${event.cardIds.length === 1 ? '' : 's'} on the table card.`, 2600);
+    }
     if (event.type === 'projectReset') {
       const card = data.projectById[event.projectId];
       return banner(`${card?.title ?? 'A project'} went back to the start.`, 3000);
@@ -754,6 +863,19 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
         body: 'You drew this. It is not yours to keep: pick somebody to give it to.',
         cardId: mine,
         onPick: (toSeat) => send({ type: 'worldChoice', seat: showing, toSeat }),
+      });
+    }
+
+    if (pending.kind === 'standingFinish') {
+      if (!pending.waiting.includes(showing)) {
+        const who = view.players[pending.waiting[0]]?.name ?? 'Somebody';
+        return waitModal(`${who} completed it and is choosing a project to finish.`, world);
+      }
+      return chooseProject({
+        world,
+        body: 'You completed it. Pick one of the projects beside you to finish outright, and the star is yours alone.',
+        options: pending.options ?? [],
+        onPick: (slot) => send({ type: 'worldChoice', seat: showing, slot }),
       });
     }
 
@@ -984,7 +1106,10 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       ${view.rules.keepOneCard
         ? '<p class="sheet-note">Keep at least one card in hand. The only card you may play out of your last one is the card that wins you the game.</p>'
         : ''}
-      <p class="sheet-note">A Changing World card happens to everybody at once, and then you draw again.</p>`;
+      <p class="sheet-note">A Changing World card happens to everybody at once, and then you draw again.</p>
+      ${(view.standing ?? []).length > 0
+        ? `<p class="sheet-note">Two of them stay on the table instead, under the board, and collect cards from anybody. Tap a card of yours, then tap the one you want it on. That is not your project for the turn. Whoever puts the last card on it finishes one of their own projects at once and takes the star.</p>`
+        : ''}`;
     const row = document.createElement('div');
     row.className = 'row';
     const close = button('Got it', closeModal);

@@ -90,6 +90,9 @@ export function createGame({ data, seed, players, settings = {} }) {
     projectDraw,
     projectDiscard: [],
     slots: [],
+    // Changing World cards that did not settle when they were drawn and are
+    // sitting on the table collecting cards. See the 'standing' effect.
+    standing: [],
     finished: [],
     winner: null,
     over: false,
@@ -311,6 +314,12 @@ export function applyAction(state, action, data) {
       doCommit(s, data, action, events);
       break;
     }
+    case 'placeOnStanding': {
+      if (s.turn.phase !== 'work') fail('it is not the work step');
+      if (action.seat !== s.turn.seat) fail('it is not your turn');
+      doPlaceOnStanding(s, data, action, events);
+      break;
+    }
     case 'endTurn': {
       if (s.turn.phase !== 'work') fail('you still have to draw');
       if (action.seat !== s.turn.seat) fail('it is not your turn');
@@ -518,7 +527,7 @@ export function overshoot(slot) {
  * @param {Slot} slot
  * @param {GameEvent[]} events
  */
-function finishProject(s, data, slot, events) {
+function finishProject(s, data, slot, events, takenBy) {
   const partners = seatsForSlot(slot.index, s.players.length);
   const project = data.projectById[slot.projectId];
   const waste = overshoot(slot);
@@ -527,7 +536,10 @@ function finishProject(s, data, slot, events) {
   // 'both' is the game the rules doc started from, where a star you take
   // gives your neighbour one too. 'finisher' is the one who put the last
   // card in, the one who turns it in, and only they take the star.
-  const takers = creditedSeats(s, slot, partners);
+  // A Changing World card that says "take all the credit" names its player,
+  // and that beats the credit rule: the point of the card is that one person
+  // walks off with it.
+  const takers = typeof takenBy === 'number' ? [takenBy] : creditedSeats(s, slot, partners);
 
   for (const seat of takers) s.players[seat].stars += 1;
   events.push({
@@ -541,9 +553,11 @@ function finishProject(s, data, slot, events) {
   for (const seat of takers) events.push({ type: 'starAwarded', seat, stars: s.players[seat].stars });
 
   const names = takers.map((seat) => s.players[seat].name).join(' and ');
-  note(s, takers.length === 1
-    ? `${project.title} is finished. ${names} turned it in and ${verb(names, 'take')} the gold star.`
-    : `${project.title} is finished. ${names} each take a gold star.`);
+  note(s, takers.length !== 1
+    ? `${project.title} is finished. ${names} each take a gold star.`
+    : typeof takenBy === 'number'
+      ? `${project.title} is finished outright. ${names} ${verb(names, 'take')} the gold star.`
+      : `${project.title} is finished. ${names} turned it in and ${verb(names, 'take')} the gold star.`);
 
   s.finished.push({
     projectId: slot.projectId,
@@ -660,6 +674,99 @@ function checkWinner(s, events) {
 }
 
 /* --------------------------------------------------------- changing world */
+
+/**
+ * Whether a standing card has its set. For a matching card that is two or
+ * more of one subject, and a class card's subject is its title; otherwise it
+ * is simply enough cards of the right deck.
+ * @param {any} standing
+ * @param {import('./data.js').GameData} data
+ */
+export function standingIsMet(standing, data) {
+  const ids = standing.cards.map((entry) => entry.cardId);
+  if (!standing.matching) return ids.length >= standing.count;
+  const bySubject = {};
+  for (const id of ids) {
+    const subject = data.cardById[id]?.title ?? id;
+    bySubject[subject] = (bySubject[subject] ?? 0) + 1;
+    if (bySubject[subject] >= standing.count) return true;
+  }
+  return false;
+}
+
+/**
+ * Put cards on a Changing World card that is sitting on the table.
+ *
+ * This is its own thing, not a move on a project: the one project per turn
+ * promise is about projects, and a card put here is not going into one. The
+ * player who puts the card on it that completes the set finishes a project
+ * at once, which is the next question the game asks them.
+ *
+ * @param {GameState} s
+ * @param {import('./data.js').GameData} data
+ * @param {any} action
+ * @param {GameEvent[]} events
+ */
+function doPlaceOnStanding(s, data, action, events) {
+  const seat = action.seat;
+  const player = s.players[seat];
+  const standing = s.standing[action.standing];
+  if (!standing) throw new Error('there is no card there to put anything on');
+  // Finishing a project closes the turn for building, and completing one of
+  // these finishes a project, so two of them in a turn would be two stars
+  // out of one turn.
+  if (s.turn.committedSlot === -1) {
+    throw new Error('That project is finished. Nothing more goes down this turn.');
+  }
+
+  const cardIds = action.cardIds ?? [];
+  if (cardIds.length === 0) throw new Error('pick at least one card');
+  for (const id of cardIds) {
+    if (!player.hand.includes(id)) throw new Error('that card is not in your hand');
+    if (data.deckOf[id] !== standing.deck) {
+      throw new Error(`only ${standing.deck} cards go on that one`);
+    }
+  }
+  // The hand rule holds here too: emptying your hand onto a Changing World
+  // card is still emptying your hand, and this does not win the game by
+  // itself, so it is never the card that wins.
+  if (s.rules.keepOneCard && player.hand.length === cardIds.length) {
+    throw new Error('Keep one card in hand. The only card you can play out of your last one is the card that wins the game.');
+  }
+
+  for (const id of cardIds) {
+    player.hand.splice(player.hand.indexOf(id), 1);
+    standing.cards.push({ cardId: id, seat, round: s.round });
+  }
+  events.push({ type: 'placedOnStanding', seat, standing: action.standing, cardIds });
+  const title = data.changingWorldById[standing.cardId].title;
+  note(s, `${player.name} put ${cardIds.length} card${cardIds.length === 1 ? '' : 's'} on ${title}.`);
+
+  if (!standingIsMet(standing, data)) return;
+
+  const options = slotsForSeat(seat, s.players.length)
+    .filter((index) => s.slots[index]?.projectId);
+  if (options.length === 0) {
+    // Nothing of theirs to finish. The card is spent rather than held open
+    // for a board that may never come back.
+    note(s, `${title} is complete, but ${player.name} has no project to finish with it.`);
+    spendStanding(s, data, action.standing, events);
+    return;
+  }
+  s.turn.phase = 'world';
+  s.turn.pending = { kind: 'standingFinish', waiting: [seat], standing: action.standing, options };
+  events.push({ type: 'askStandingFinish', seat, options });
+}
+
+/** Take a standing card off the table, its cards going to their piles. */
+function spendStanding(s, data, index, events) {
+  const standing = s.standing[index];
+  if (!standing) return;
+  for (const entry of standing.cards) s.decks[data.deckOf[entry.cardId]].discard.push(entry.cardId);
+  s.worldPlayed = (s.worldPlayed ?? []).concat(standing.cardId);
+  events.push({ type: 'standingSpent', cardId: standing.cardId });
+  s.standing.splice(index, 1);
+}
 
 /**
  * Sweep an unfinished project off the board and deal a new one in its place.
@@ -809,6 +916,22 @@ function openWorldCard(s, data, world, events) {
     return;
   }
 
+  // "This card stays on the table." It settles nothing now: it goes down and
+  // waits for people to put cards on it, and the turn carries on.
+  if (effect.kind === 'standing') {
+    s.standing.push({
+      cardId: world.id,
+      deck: effect.deck,
+      count: effect.count,
+      matching: effect.matching === true,
+      cards: [],
+    });
+    events.push({ type: 'standingOpened', cardId: world.id, deck: effect.deck, count: effect.count });
+    note(s, `${data.changingWorldById[world.id].title} is on the table now.`);
+    closeWorldCard(s, data, events);
+    return;
+  }
+
   if (effect.kind === 'tradeAcross') {
     s.turn.phase = 'world';
     s.turn.pending = {
@@ -851,6 +974,10 @@ function resolveWorldChoice(s, data, action, events) {
     const slot = action.slot;
     if (!pending.options.includes(slot)) throw new Error('pick one of the projects on the table');
     pending.slot = slot;
+  } else if (pending.kind === 'standingFinish') {
+    const slot = action.slot;
+    if (!pending.options.includes(slot)) throw new Error('pick one of the projects beside you');
+    pending.slot = slot;
   }
 
   pending.waiting = pending.waiting.filter((x) => x !== seat);
@@ -859,6 +986,21 @@ function resolveWorldChoice(s, data, action, events) {
   if (pending.kind === 'tradeAcross') doTrade(s, data, pending, events);
   if (pending.kind === 'drawAndGive') doGive(s, data, pending, events);
   if (pending.kind === 'resetChosenProject') doProjectReset(s, data, pending, events);
+  if (pending.kind === 'standingFinish') {
+    // The card is spent first, so its cards are in their piles before the
+    // project is torn down and the board is dealt again.
+    const taker = seat;
+    const slot = s.slots[pending.slot];
+    spendStanding(s, data, pending.standing, events);
+    s.turn.pending = null;
+    s.turn.phase = 'work';
+    if (slot?.projectId) finishProject(s, data, slot, events, taker);
+    if (s.over) return;
+    // Finishing a project closes the turn for building, the same as any
+    // other finish, and this one did not come out of the turn's project.
+    s.turn.committedSlot = -1;
+    return;
+  }
   closeWorldCard(s, data, events);
 }
 
@@ -1034,7 +1176,6 @@ export function viewFor(state, seat) {
     view.decks[deck] = {
       draw: [],
       drawCount: state.decks[deck].draw.length,
-      discardCount: state.decks[deck].discard.length,
       discard: state.decks[deck].discard.slice(-1),
       discardCount: state.decks[deck].discard.length,
     };
@@ -1081,7 +1222,7 @@ export function legalActions(s, seat, data) {
         for (const other of s.players) {
           if (other.seat !== seat) out.push({ type: 'worldChoice', seat, toSeat: other.seat });
         }
-      } else if (pending.kind === 'resetChosenProject') {
+      } else if (pending.kind === 'resetChosenProject' || pending.kind === 'standingFinish') {
         for (const slot of pending.options) out.push({ type: 'worldChoice', seat, slot });
       } else {
         out.push({ type: 'worldChoice', seat, cardId: null });
@@ -1107,6 +1248,16 @@ export function legalActions(s, seat, data) {
 
   if (s.turn.phase === 'work') {
     out.push({ type: 'endTurn', seat });
+    // Cards onto a Changing World card sitting on the table. One at a time
+    // here, the same way the list offers one card at a time into a project.
+    for (let index = 0; index < (s.turn.committedSlot === -1 ? 0 : s.standing.length); index += 1) {
+      const standing = s.standing[index];
+      for (const id of s.players[seat].hand) {
+        if (data.deckOf[id] !== standing.deck) continue;
+        if (s.rules.keepOneCard && s.players[seat].hand.length === 1) continue;
+        out.push({ type: 'placeOnStanding', seat, standing: index, cardIds: [id] });
+      }
+    }
     for (const slot of slotsForSeat(seat, s.players.length)) {
       if (!s.slots[slot].projectId) continue;
       if (s.turn.committedSlot !== null && s.turn.committedSlot !== slot) continue;
