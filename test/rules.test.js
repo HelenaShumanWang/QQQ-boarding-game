@@ -758,7 +758,11 @@ test('an illegal action throws rather than quietly doing nothing', () => {
 
 /* --------------------------------------------------------- changing world */
 
-test('Campus Festival gives everyone a social card and then the same player draws again', () => {
+test('Campus Festival gives everyone two social cards and then the same player draws again', () => {
+  // Kate's doc moved this from one card to two. The count on the effect is
+  // what says so, and before this it was written down and ignored.
+  const howMany = data.changingWorldById['campus-festival'].effect.count;
+  assert.strictEqual(howMany, 2, 'the festival card no longer asks for two cards');
   const start = stacked(fresh('festival'), 'research', 'campus-festival');
   const before = start.players.map((player) => player.hand.length);
   const { state, events } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'research' }, data);
@@ -767,16 +771,17 @@ test('Campus Festival gives everyone a social card and then the same player draw
   state.players.forEach((player, seat) => {
     assert.strictEqual(
       player.hand.length,
-      before[seat] + 1,
-      `${player.name} should have picked up one social card at the festival and now holds ${player.hand.length} cards instead of ${before[seat] + 1}`,
+      before[seat] + howMany,
+      `${player.name} should have picked up ${howMany} social cards at the festival and now holds ${player.hand.length} cards instead of ${before[seat] + howMany}`,
     );
-    const fresher = player.hand[player.hand.length - 1];
-    assert.strictEqual(data.deckOf[fresher], 'social', `${player.name} was handed a ${data.deckOf[fresher]} card at the festival`);
+    for (const fresher of player.hand.slice(-howMany)) {
+      assert.strictEqual(data.deckOf[fresher], 'social', `${player.name} was handed a ${data.deckOf[fresher]} card at the festival`);
+    }
   });
   assert.strictEqual(
     events.filter((event) => event.type === 'cardDrawn' && event.fromWorld).length,
-    4,
-    'the screen should see one card dealt to each of the four players',
+    4 * howMany,
+    `the screen should see ${howMany} cards dealt to each of the four players`,
   );
   assert.ok(kinds(events).includes('worldResolved'), 'the Changing World card never closed');
   assert.strictEqual(state.turn.seat, 0, 'somebody else took over the turn after the festival');
@@ -1020,4 +1025,173 @@ test('the hand rule can be switched off', () => {
 
   const { state: after } = applyAction(state, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12'] }, data);
   assert.strictEqual(after.players[0].hand.length, 0, 'with the rule off the hand should be allowed to empty');
+});
+
+/* --------------------------------------------- the new Changing World cards */
+
+test('AI Advances sweeps every unfinished project off the board and replaces it', () => {
+  let start = stacked(fresh('ai-advances'), 'research', 'ai-advances');
+  // Put a card into one of the projects, so there is work to lose.
+  start = holding(working(start, 0), 0, 'class-12', 'class-01');
+  start = applyAction(start, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12'] }, data).state;
+  const before = start.slots.map((slot) => slot.projectId);
+  const placed = start.slots[0].cards.map((entry) => entry.cardId);
+  assert.ok(placed.length > 0, 'the test did not manage to put a card into a project');
+
+  start.turn.phase = 'draw';
+  const { state, events } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'research' }, data);
+
+  assert.ok(kinds(events).includes('worldDrawn'), 'the screen was never told that the world changed');
+  assert.strictEqual(
+    events.filter((e) => e.type === 'projectReset').length,
+    before.filter(Boolean).length,
+    'every project that was on the board should have been swept away',
+  );
+  for (const [index, projectId] of before.entries()) {
+    if (!projectId) continue;
+    assert.notStrictEqual(state.slots[index].projectId, projectId, `the project in place ${index + 1} was not replaced`);
+    assert.deepStrictEqual(state.slots[index].cards, [], `the new project in place ${index + 1} kept the old cards`);
+  }
+  for (const cardId of placed) {
+    assert.ok(
+      state.decks[data.deckOf[cardId]].discard.includes(cardId),
+      `${cardId} was swept off the board and never reached a discard pile`,
+    );
+  }
+  assert.strictEqual(state.turn.committedSlot, null, 'the turn still thinks it is about a project that is gone');
+  assert.strictEqual(state.turn.seat, 0, 'somebody else took over the turn');
+  assert.strictEqual(state.turn.phase, 'draw', 'the player who drew it should draw again');
+});
+
+test('COVID sits out everyone holding a social card and nobody else', () => {
+  const start = stacked(fresh('covid'), 'research', 'covid');
+  const holdsSocial = start.players.map((player) => player.hand.some((id) => data.deckOf[id] === 'social'));
+  const { state, events } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'research' }, data);
+
+  state.players.forEach((player, seat) => {
+    assert.strictEqual(
+      player.skipNextTurn === true,
+      holdsSocial[seat],
+      holdsSocial[seat]
+        ? `${player.name} was holding a social card and was not made to sit out`
+        : `${player.name} was holding no social card and was made to sit out anyway`,
+    );
+  });
+  assert.strictEqual(
+    events.filter((e) => e.type === 'skipQueued').length,
+    holdsSocial.filter(Boolean).length,
+    'the screen was told about the wrong number of players sitting out',
+  );
+  assert.ok(kinds(events).includes('worldResolved'), 'COVID never closed');
+  assert.strictEqual(state.turn.phase, 'draw', 'the player who drew COVID should draw again');
+});
+
+test('a project swept away by AI Advances loses no cards from the game', () => {
+  let start = stacked(fresh('ai-advances-count'), 'research', 'ai-advances');
+  start = holding(working(start, 0), 0, 'class-12', 'class-01');
+  start = applyAction(start, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12'] }, data).state;
+  start.turn.phase = 'draw';
+
+  // Compare the table with itself before and after. holding() hands a seat an
+  // exact hand and drops whatever it was holding, so this game no longer has
+  // one of every card in it, and the invariant that matters here is that the
+  // sweep neither loses nor copies anything.
+  const everywhere = (state) => {
+    const bag = [];
+    for (const deck of DECKS) bag.push(...state.decks[deck].draw, ...state.decks[deck].discard);
+    for (const player of state.players) bag.push(...player.hand);
+    for (const slot of state.slots) bag.push(...slot.cards.map((entry) => entry.cardId));
+    return bag.filter((id) => !data.changingWorldById[id]).sort();
+  };
+
+  const before = everywhere(start);
+  const { state } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'research' }, data);
+  const after = everywhere(state);
+
+  assert.deepStrictEqual(
+    after, before,
+    'the board was swept and the experience cards in the game are not the same ones',
+  );
+});
+
+test('Greek Life hands every drawn card to the player it was promised to', () => {
+  const start = stacked(fresh('greek'), 'research', 'greek-life');
+  const held = start.players.map((player) => player.hand.length);
+  let { state } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'research' }, data);
+
+  assert.strictEqual(state.turn.pending?.kind, 'drawAndGive', 'Greek Life did not ask anybody anything');
+  assert.deepStrictEqual(state.turn.pending.waiting, [0, 1, 2, 3], 'every player should be drawing one');
+  // Nobody is holding their drawn card yet: it waits until they say where it goes.
+  state.players.forEach((player, seat) => {
+    assert.strictEqual(player.hand.length, held[seat], `${player.name} is already holding the card they have to give away`);
+  });
+  assert.throws(
+    () => applyAction(state, { type: 'worldChoice', seat: 0, toSeat: 0 }, data),
+    /somebody else/,
+    'a player was allowed to give the card to themselves',
+  );
+
+  // Everyone gives theirs to the player on their left.
+  for (const seat of [0, 1, 2, 3]) {
+    const to = (seat + 1) % 4;
+    state = applyAction(state, { type: 'worldChoice', seat, toSeat: to }, data).state;
+  }
+  assert.strictEqual(state.turn.pending, null, 'Greek Life never closed');
+  state.players.forEach((player, seat) => {
+    assert.strictEqual(
+      player.hand.length, held[seat] + 1,
+      `${player.name} should have been given exactly one card and holds ${player.hand.length - held[seat]} more`,
+    );
+    assert.strictEqual(data.deckOf[player.hand[player.hand.length - 1]], 'social', `${player.name} was given the wrong kind of card`);
+  });
+  assert.strictEqual(state.turn.seat, 0, 'somebody else took over the turn');
+  assert.strictEqual(state.turn.phase, 'draw', 'the player who drew Greek Life should draw again');
+});
+
+test('a player only ever sees their own card during Greek Life', () => {
+  const start = stacked(fresh('greek-secret'), 'research', 'greek-life');
+  const { state } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'research' }, data);
+  for (const seat of [0, 1, 2, 3]) {
+    const seen = viewFor(state, seat).turn.pending.drawn;
+    assert.deepStrictEqual(
+      Object.keys(seen).map(Number), [seat],
+      `the view handed to ${state.players[seat].name} carries somebody else's card`,
+    );
+  }
+});
+
+test('Patent Acquired sends the chosen project and the one across from it back to the start', () => {
+  let start = stacked(fresh('patent'), 'research', 'patent-acquired');
+  start = holding(working(start, 0), 0, 'class-12', 'class-01');
+  start = applyAction(start, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12'] }, data).state;
+  const placed = start.slots[0].cards.map((entry) => entry.cardId);
+  start.turn.phase = 'draw';
+
+  let { state } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'research' }, data);
+  assert.strictEqual(state.turn.pending?.kind, 'resetChosenProject', 'Patent Acquired did not ask anybody anything');
+  assert.deepStrictEqual(state.turn.pending.waiting, [0], 'only the player who drew it should be choosing');
+  assert.throws(
+    () => applyAction(state, { type: 'worldChoice', seat: 0, slot: 99 }, data),
+    /one of the projects on the table/,
+    'a project that is not on the table was accepted',
+  );
+
+  const before = state.slots.map((slot) => slot.projectId);
+  state = applyAction(state, { type: 'worldChoice', seat: 0, slot: 0 }, data).state;
+
+  const diagonal = 2;
+  for (const index of [0, diagonal]) {
+    assert.notStrictEqual(state.slots[index].projectId, before[index], `the project in place ${index + 1} was not sent back`);
+    assert.deepStrictEqual(state.slots[index].cards, [], `the new project in place ${index + 1} kept the old cards`);
+  }
+  for (const index of [1, 3]) {
+    assert.strictEqual(state.slots[index].projectId, before[index], `the project in place ${index + 1} should have been left alone`);
+  }
+  for (const cardId of placed) {
+    assert.ok(
+      state.decks[data.deckOf[cardId]].discard.includes(cardId),
+      `${cardId} was swept off the board and never reached a discard pile`,
+    );
+  }
+  assert.strictEqual(state.turn.phase, 'draw', 'the player who drew Patent Acquired should draw again');
 });

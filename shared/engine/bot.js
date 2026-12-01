@@ -273,6 +273,38 @@ function botChoice(state, seat, data, pending, legal) {
     return options[0] ?? legal[0];
   }
 
+  // "Give it to a player of your choice." Hand it to whoever can do least
+  // with it. The bot cannot see anybody's hand, but it can see what the
+  // projects each player sits beside are still short of, and a card that
+  // feeds nothing is the one you can afford to be generous with.
+  if (pending.kind === 'drawAndGive') {
+    const card = data.cardById[pending.drawn?.[seat]];
+    const options = legal.filter((a) => typeof a.toSeat === 'number');
+    if (!card || options.length === 0) return legal[0];
+    options.sort((a, b) => worth(card, nearbyNeed(state, a.toSeat)) - worth(card, nearbyNeed(state, b.toSeat)));
+    return options[0];
+  }
+
+  // "Choose one unfinished project to send back to the start." The one across
+  // the table goes too, so the sum is what matters: wreck the most work that
+  // is not yours and the least that is.
+  if (pending.kind === 'resetChosenProject') {
+    const mine = slotsForSeat(seat, state.players.length);
+    const options = legal.filter((a) => typeof a.slot === 'number');
+    if (options.length === 0) return legal[0];
+    const damage = (index) => {
+      const slot = state.slots[index];
+      if (!slot?.projectId) return 0;
+      return progress(slot) * (mine.includes(index) ? -1 : 1);
+    };
+    const total = (index) => {
+      const diagonal = (index + Math.floor(state.slots.length / 2)) % state.slots.length;
+      return damage(index) + (diagonal === index ? 0 : damage(diagonal));
+    };
+    options.sort((a, b) => total(b.slot) - total(a.slot));
+    return options[0];
+  }
+
   if (pending.kind === 'tradeAcross') {
     const need = nearbyNeed(state, seat);
     if (hand.length <= 1) return { type: 'worldChoice', seat, cardId: null };

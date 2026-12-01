@@ -596,6 +596,13 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       return banner(`${card.title}. ${card.instruction ?? card.blurb ?? ''}`.trim(), 3800);
     }
     if (event.type === 'turnSkipped') return banner(`${view.players[event.seat].name} sits this one out.`);
+    if (event.type === 'projectReset') {
+      const card = data.projectById[event.projectId];
+      return banner(`${card?.title ?? 'A project'} went back to the start.`, 3000);
+    }
+    if (event.type === 'cardGiven' && event.to === showing) {
+      return banner(`${view.players[event.from].name} gave you a card.`, 3000);
+    }
     if (event.type === 'deckEmpty') return banner(`The ${DECK_LABEL[event.deck]} deck is empty.`);
     if (event.type === 'cardDiscarded' && event.reason === 'worthNothing') {
       // "Worth nothing" on its own reads as nothing happened, and for the two
@@ -737,6 +744,32 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       });
     }
 
+    if (pending.kind === 'drawAndGive') {
+      if (!pending.waiting.includes(showing)) {
+        return waitModal('Waiting for everyone else to decide who to give their card to.', world);
+      }
+      const mine = pending.drawn?.[showing];
+      return choosePlayer({
+        world,
+        body: 'You drew this. It is not yours to keep: pick somebody to give it to.',
+        cardId: mine,
+        onPick: (toSeat) => send({ type: 'worldChoice', seat: showing, toSeat }),
+      });
+    }
+
+    if (pending.kind === 'resetChosenProject') {
+      if (!pending.waiting.includes(showing)) {
+        const who = view.players[pending.waiting[0]]?.name ?? 'Somebody';
+        return waitModal(`${who} is choosing a project to send back to the start.`, world);
+      }
+      return chooseProject({
+        world,
+        body: 'Pick a project to send back to the start. The one across the table from it goes back too.',
+        options: pending.options ?? [],
+        onPick: (slot) => send({ type: 'worldChoice', seat: showing, slot }),
+      });
+    }
+
     if (pending.kind === 'tradeAcross') {
       if (!pending.waiting.includes(showing)) {
         return waitModal('Waiting for everyone else to decide what to offer.', world);
@@ -829,6 +862,48 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       foot.append(button(extra.label, () => { closeModal(); extra.onPick(); }));
       box.append(foot);
     }
+  }
+
+  /** One card of your own, and a button for each of the other players. */
+  function choosePlayer({ world, body, cardId, onPick }) {
+    const box = modalShell();
+    if (world) box.append(worldWrap(world));
+    const p = document.createElement('p');
+    p.className = 'sheet-note';
+    p.textContent = body;
+    box.append(p);
+    if (cardId) {
+      const row = document.createElement('div');
+      row.className = 'choices';
+      row.append(experienceCard(data, cardId));
+      box.append(row);
+    }
+    const foot = document.createElement('div');
+    foot.className = 'row';
+    for (const player of view.players) {
+      if (player.seat === showing) continue;
+      foot.append(button(`Give it to ${player.name}`, () => { closeModal(); onPick(player.seat); }));
+    }
+    box.append(foot);
+  }
+
+  /** The projects on the table, to pick one of. */
+  function chooseProject({ world, body, options, onPick }) {
+    const box = modalShell();
+    if (world) box.append(worldWrap(world));
+    const p = document.createElement('p');
+    p.className = 'sheet-note';
+    p.textContent = body;
+    const row = document.createElement('div');
+    row.className = 'choices';
+    for (const index of options) {
+      const slot = view.slots[index];
+      if (!slot?.projectId) continue;
+      const node = projectCard(data, slot);
+      node.addEventListener('click', () => { closeModal(); onPick(index); });
+      row.append(node);
+    }
+    box.append(p, row);
   }
 
   function showGameOver() {

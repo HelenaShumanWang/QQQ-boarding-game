@@ -1,9 +1,76 @@
 {
-  "_source": "3Q Rules doc, Rules tab, Changing World section. Kate has not drawn these yet, so the app paints them on a gold and cream frame cut from her board.",
-  "_note": "These are shuffled into the three experience decks at setup. Drawing one plays it for the whole table, then the player who drew it draws again.",
+  "_source": "3Q Cards doc, World Change Cards tab. Kate has not drawn these yet, so the app paints them on a gold and cream frame cut from her board.",
+  "_note": "These are shuffled into the three experience decks at setup. Drawing one plays it for the whole table, then the player who drew it draws again. The ids are the ones the first three were given and do not always match the titles any more: Kate renamed two of the cards in the doc, and an id that tests and saved games point at is not worth churning for a name nobody sees.",
   "cards": [
-    { "id": "trade-day", "title": "Trade Day", "blurb": "Everyone has something someone else needs.", "instruction": "Each player may swap one card with the player across from them.", "effect": { "kind": "tradeAcross" } },
-    { "id": "ai-boom", "title": "AI Boom", "blurb": "Half of what you learned last year just got automated.", "instruction": "Every player discards one class card.", "effect": { "kind": "everyoneDiscards", "deck": "class", "count": 1 } },
-    { "id": "campus-festival", "title": "Campus Festival", "blurb": "Music on the lawn and nobody is going to the library today.", "instruction": "Every player draws one social card.", "effect": { "kind": "everyoneDraws", "deck": "social", "count": 1 } }
+    {
+      "id": "trade-day",
+      "title": "Career Fair",
+      "blurb": "Everyone has something someone else needs.",
+      "instruction": "Trade day. Each player may swap one card with the player across from them.",
+      "effect": {
+        "kind": "tradeAcross"
+      }
+    },
+    {
+      "id": "ai-boom",
+      "title": "AI Homework",
+      "blurb": "Your professor thinks you used AI on an assignment.",
+      "instruction": "Every player discards one class card.",
+      "effect": {
+        "kind": "everyoneDiscards",
+        "deck": "class",
+        "count": 1
+      }
+    },
+    {
+      "id": "campus-festival",
+      "title": "Campus Festival",
+      "blurb": "Music on the lawn and nobody is going to the library today.",
+      "instruction": "Every player draws two social cards.",
+      "effect": {
+        "kind": "everyoneDraws",
+        "deck": "social",
+        "count": 2
+      }
+    },
+    {
+      "id": "ai-advances",
+      "title": "AI Advances",
+      "blurb": "Everything on the board just became last year.",
+      "instruction": "Every unfinished project is swept away and replaced. The cards already in them go to the discard piles.",
+      "effect": {
+        "kind": "resetAllProjects"
+      }
+    },
+    {
+      "id": "covid",
+      "title": "COVID",
+      "blurb": "Everyone goes home and the dorm goes quiet.",
+      "instruction": "Anyone holding a social card sits out their next turn.",
+      "effect": {
+        "kind": "skipIfHolding",
+        "deck": "social"
+      }
+    },
+    {
+      "id": "greek-life",
+      "title": "Greek Life",
+      "blurb": "Time for recruitment, and everyone is handing something out.",
+      "instruction": "Everyone draws a social card, reads it, and gives it to a player of their choice.",
+      "effect": {
+        "kind": "drawAndGive",
+        "deck": "social"
+      }
+    },
+    {
+      "id": "patent-acquired",
+      "title": "Patent Acquired",
+      "blurb": "Somebody else filed it first.",
+      "instruction": "Whoever drew this picks one unfinished project to send back to the start. The project across the table from it goes back too.",
+      "effect": {
+        "kind": "resetChosenProject",
+        "alsoDiagonal": true
+      }
+    }
   ]
 }
