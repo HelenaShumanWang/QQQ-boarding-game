@@ -84,5 +84,26 @@
       "aspect": 0.6697,
       "pips": []
     }
-  }
+  },
+  "drawings": [
+    "ai-advances",
+    "ai-boom",
+    "campus-festival",
+    "covid",
+    "greek-life",
+    "group-lab-report",
+    "hackathon-app",
+    "patent-acquired",
+    "research-poster",
+    "robot-competition",
+    "run-for-student-government",
+    "senior-thesis",
+    "start-a-club",
+    "startup-pitch",
+    "student-film",
+    "teach-a-workshop",
+    "throw-a-dorm-party",
+    "trade-day",
+    "write-a-musical"
+  ]
 }

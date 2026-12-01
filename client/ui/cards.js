@@ -26,6 +26,41 @@ export function frameInfo(kind) {
   return manifest.frames[kind] ?? { aspect: 0.827, pips: [] };
 }
 
+/**
+ * Put the card's drawing on it, if one has been painted yet. The manifest
+ * lists them, so a card without one leaves the space empty rather than
+ * asking the server for a file that is not there.
+ * @param {HTMLElement} node a card built by shell()
+ * @param {string} id the project, Changing World or experience card id
+ */
+function setDrawing(node, id, big = false) {
+  const slot = node.querySelector('.card-art');
+  if (!slot) return;
+  if (!id || !(manifest.drawings ?? []).includes(id)) {
+    slot.remove();
+    return;
+  }
+  // Measured on the real board: an experience card carries one short line
+  // and its words stop around a third of the way down, which leaves a clear
+  // band above the pigment circles. A project or Changing World card
+  // carries a title and a line of flavour or instruction, and on the small
+  // card at the table those already reach the circles. There is no room for
+  // both, and the playtest that asked for pictures also said the words were
+  // hard to read, so the words win and the drawing waits for the big view.
+  const roomy = node.dataset.kind === 'class' || node.dataset.kind === 'research'
+    || node.dataset.kind === 'social';
+  if (!roomy && !big) {
+    slot.remove();
+    return;
+  }
+  slot.style.setProperty('--art', `url("${art(`cards/${id}.svg`)}")`);
+  slot.hidden = false;
+  // Only now do the words get a floor. A card with no drawing keeps the
+  // whole face, which is how every card looked before this.
+  const floor = getComputedStyle(node).getPropertyValue('--art-floor').trim() || '40%';
+  node.style.setProperty('--text-floor', `calc(${floor} + 17%)`);
+}
+
 /** Shell of a card, with the right frame picture and shape. */
 function shell(kind) {
   const node = TEMPLATE().content.firstElementChild.cloneNode(true);
@@ -33,6 +68,13 @@ function shell(kind) {
   node.style.setProperty('--frame', `url("${art(`frame-${kind}.webp`)}")`);
   node.style.setProperty('--back', `url("${art(`back-${kind === 'world' ? 'project' : kind}.webp`)}")`);
   node.style.setProperty('--card-aspect', String(info.aspect));
+  // Where the drawing can go: above the painted pigment circles, which are
+  // part of Kate's picture and cannot move. Measured off them rather than
+  // guessed, so a frame with its circles in a different place still works.
+  const pipTop = info.pips.length
+    ? Math.min(...info.pips.map((pip) => pip.y - pip.r))
+    : 0.62;
+  node.style.setProperty('--art-floor', `${((1 - pipTop) * 100 + 3).toFixed(1)}%`);
   node.dataset.kind = kind;
   return node;
 }
@@ -49,6 +91,7 @@ export function experienceCard(data, cardId, options = {}) {
   const node = shell(deck);
   node.dataset.cardId = cardId;
   node.dataset.deck = deck;
+  setDrawing(node, cardId);
   node.querySelector('.card-title').textContent = card.title;
   const note = node.querySelector('.card-note');
   if (card.note) note.textContent = card.note;
@@ -74,6 +117,7 @@ export function projectCard(data, slot, options = {}) {
   const project = data.projectById[slot.projectId];
   const node = shell('project');
   node.dataset.projectId = slot.projectId;
+  setDrawing(node, slot.projectId, options.big === true);
   node.querySelector('.card-title').textContent = project.title;
   const note = node.querySelector('.card-note');
   note.className = 'card-blurb';
@@ -108,10 +152,11 @@ export function projectCard(data, slot, options = {}) {
 }
 
 /** The gold and cream Changing World card, cut from a slot on Kate's board. */
-export function worldCard(data, cardId) {
+export function worldCard(data, cardId, options = {}) {
   const card = data.changingWorldById[cardId];
   const node = shell('world');
   node.dataset.cardId = cardId;
+  setDrawing(node, cardId, options.big === true);
   node.querySelector('.card-title').textContent = card.title;
   node.querySelector('.card-note').textContent = card.instruction;
   node.setAttribute('aria-label', `Changing World card. ${card.title}. ${card.instruction}`);

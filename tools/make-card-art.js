@@ -16,7 +16,7 @@
  *   node tools/make-card-art.js --list   names them without writing anything
  */
 
-import { mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -288,5 +288,13 @@ if (process.argv.includes('--list')) {
   for (const [id, scene] of Object.entries(ALL)) {
     writeFileSync(join(OUT, `${id}.svg`), svg(scene(), id.replace(/-/g, ' ')));
   }
-  console.log(`wrote ${Object.keys(ALL).length} drawings to client/art/cards`);
+  // The app already fetches this file for the frame geometry, so the list of
+  // which cards have a drawing rides along in it rather than costing a
+  // second request or a guess that ends in a 404 per card.
+  const manifestPath = join(ROOT, 'client', 'art', 'manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  manifest.drawings = Object.keys(ALL).sort();
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`wrote ${Object.keys(ALL).length} drawings to client/art/cards`
+    + ` and listed them in client/art/manifest.json`);
 }
