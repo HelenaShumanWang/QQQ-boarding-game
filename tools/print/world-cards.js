@@ -19,11 +19,12 @@
  * 0.82 here. It is an abstract wash, so the stretch does not read; cropping
  * it instead would cut the painted border off the top and bottom.
  *
- * A deck each. The app puts each Changing World card into a deck picked at
- * random every game. A printed card has one back and so lives in one deck
- * for good. Kate's note on the call was three for each category, so they are
- * grouped three to a deck below, by what each card's effect is about. That
- * grouping is a proposal, not something she wrote down.
+ * A deck each. A printed card has one back and so lives in one deck for
+ * good, so the game deals each Changing World card into the deck its own
+ * data names rather than one picked at random. That field is the single
+ * place the fact lives; this tool reads it rather than keeping a copy.
+ * Kate's note on the call was three for each category, and the grouping is
+ * by what each card's effect is about, which is the team's to change.
  *
  *   node tools/print/world-cards.js      writes 3Q-world-cards.pdf
  *
@@ -62,6 +63,7 @@ const NOT_IN_THE_APP = [
   {
     id: 'specialization',
     title: 'Specialization',
+    deck: 'class',                // matching class cards are put on it
     blurb: 'Two of the same, and the room listens.',
     instruction: 'First player to put two matching subject class cards on this card '
       + 'uses it to finish a project at once and take all the credit.',
@@ -69,24 +71,28 @@ const NOT_IN_THE_APP = [
   {
     id: 'phd-defense',
     title: 'PhD Defense',
+    deck: 'research',             // research cards are put on it
     blurb: 'Years of it, defended in an afternoon.',
     instruction: 'First player to put three research cards on this card uses it to '
       + 'finish a project at once and take all the credit.',
   },
 ];
 
-/** Which deck each card is shuffled into, and so which back it is printed on. */
-const DECK_OF = {
-  'ai-boom': 'class',             // everyone gives up a class card
-  specialization: 'class',        // matching class cards are put on it
-  'ai-advances': 'class',         // what you learned last year just got automated
-  'phd-defense': 'research',      // research cards are put on it
-  'patent-acquired': 'research',  // somebody else filed it first
-  'trade-day': 'research',        // the career fair, where the work turns into a job
-  'greek-life': 'social',
-  'campus-festival': 'social',
-  covid: 'social',
-};
+/**
+ * Which deck each card is shuffled into, and so which back it is printed on.
+ * The seven the app runs carry it in data/, which is where the game reads it
+ * too: the printed back and the deck the card is dealt into have to agree,
+ * and two copies of that fact would not stay in step. Only the two the app
+ * does not run are named here, beside the cards themselves.
+ */
+const DECK_OF = Object.fromEntries([
+  ...data.cards.map((c) => [c.id, c.deck]),
+  ...NOT_IN_THE_APP.map((c) => [c.id, c.deck]),
+]);
+
+for (const [id, deck] of Object.entries(DECK_OF)) {
+  if (!deck) throw new Error(`${id} does not say which deck it goes into`);
+}
 
 const DECK_NAME = { class: 'Class', research: 'Research', social: 'Social' };
 
@@ -104,7 +110,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** One card as a strip: face on the left, its back on the right, fold between. */
 const strip = (c) => {
   const art = drawing(c.id);
-  const deck = DECK_OF[c.id] ?? 'social';
+  const deck = DECK_OF[c.id];
   return `<div class="strip">
     <div class="half face">
       <div class="text">
@@ -119,7 +125,7 @@ const strip = (c) => {
 };
 
 const ALL = [...data.cards, ...NOT_IN_THE_APP];
-const byDeck = (deck) => ALL.filter((c) => (DECK_OF[c.id] ?? 'social') === deck);
+const byDeck = (deck) => ALL.filter((c) => DECK_OF[c.id] === deck);
 
 const page = `<!doctype html><meta charset="utf-8">
 <style>

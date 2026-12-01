@@ -52,11 +52,19 @@ function fresh(seed = 'test-table', settings = undefined) {
   return createGame({ data, seed, players: fourPlayers(), settings });
 }
 
-/** A copy of the state with those cards waiting on top of a deck, in the order given. */
+/**
+ * A copy of the state with those cards waiting on top of a deck, in the order
+ * given. The cards are taken out of every deck first: a Changing World card
+ * now lives in a deck of its own, so stacking one somewhere else used to
+ * leave a second copy of it where it started.
+ */
 function stacked(state, deck, ...ids) {
   const copy = structuredClone(state);
-  const rest = copy.decks[deck].draw.filter((id) => !ids.includes(id));
-  copy.decks[deck].draw = [...ids, ...rest];
+  for (const name of DECKS) {
+    copy.decks[name].draw = copy.decks[name].draw.filter((id) => !ids.includes(id));
+    copy.decks[name].discard = copy.decks[name].discard.filter((id) => !ids.includes(id));
+  }
+  copy.decks[deck].draw = [...ids, ...copy.decks[deck].draw];
   return copy;
 }
 
@@ -758,31 +766,52 @@ test('an illegal action throws rather than quietly doing nothing', () => {
 
 /* --------------------------------------------------------- changing world */
 
-test('Campus Festival gives everyone two social cards and then the same player draws again', () => {
+test('Campus Festival deals two social cards each, or as many as the deck has left', () => {
   // Kate's doc moved this from one card to two. The count on the effect is
   // what says so, and before this it was written down and ignored.
   const howMany = data.changingWorldById['campus-festival'].effect.count;
   assert.strictEqual(howMany, 2, 'the festival card no longer asks for two cards');
+
   const start = stacked(fresh('festival'), 'research', 'campus-festival');
   const before = start.players.map((player) => player.hand.length);
+
+  // Two each is eight cards, and the social deck is twelve with four already
+  // dealt into hands, so an early festival can run it dry. That is the game,
+  // not a fault: the card hands out what there is. The test says what the
+  // deck could give rather than assuming it could give everything.
+  const available = [...start.decks.social.draw, ...start.decks.social.discard]
+    .filter((id) => !data.changingWorldById[id]).length;
+  const wanted = start.players.length * howMany;
+
   const { state, events } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'research' }, data);
 
   assert.ok(kinds(events).includes('worldDrawn'), 'the screen was never told that the world changed');
+
+  const dealt = events.filter((event) => event.type === 'cardDrawn' && event.fromWorld);
+  assert.strictEqual(
+    dealt.length,
+    Math.min(wanted, available),
+    `the festival wanted ${wanted} social cards, the deck could give ${available}, and it dealt ${dealt.length}`,
+  );
+  for (const event of dealt) {
+    assert.strictEqual(data.deckOf[event.cardId], 'social', `the festival handed out a ${data.deckOf[event.cardId]} card`);
+  }
+
+  // Whatever each player got, they got it, and nobody got more than asked.
   state.players.forEach((player, seat) => {
+    const got = player.hand.length - before[seat];
+    assert.ok(got >= 0 && got <= howMany, `${player.name} picked up ${got} cards at a festival that hands out ${howMany}`);
     assert.strictEqual(
-      player.hand.length,
-      before[seat] + howMany,
-      `${player.name} should have picked up ${howMany} social cards at the festival and now holds ${player.hand.length} cards instead of ${before[seat] + howMany}`,
+      got,
+      dealt.filter((event) => event.seat === seat).length,
+      `${player.name}'s hand and the events the screen saw disagree`,
     );
-    for (const fresher of player.hand.slice(-howMany)) {
-      assert.strictEqual(data.deckOf[fresher], 'social', `${player.name} was handed a ${data.deckOf[fresher]} card at the festival`);
-    }
   });
   assert.strictEqual(
-    events.filter((event) => event.type === 'cardDrawn' && event.fromWorld).length,
-    4 * howMany,
-    `the screen should see ${howMany} cards dealt to each of the four players`,
+    state.players[0].hand.length - before[0], howMany,
+    'the first player to be dealt to should always get the full two',
   );
+
   assert.ok(kinds(events).includes('worldResolved'), 'the Changing World card never closed');
   assert.strictEqual(state.turn.seat, 0, 'somebody else took over the turn after the festival');
   assert.strictEqual(state.turn.phase, 'draw', 'the player who drew the festival should draw again, and the turn moved on without them');
@@ -1194,4 +1223,70 @@ test('Patent Acquired sends the chosen project and the one across from it back t
     );
   }
   assert.strictEqual(state.turn.phase, 'draw', 'the player who drew Patent Acquired should draw again');
+});
+
+test('a deck is not out of cards just because a Changing World card is sitting in it', () => {
+  // Drawing a plain card walks past any Changing World card it meets. Those
+  // used to go back on the end of the draw pile, which meant the pile never
+  // reached empty, and the discards are only shuffled back in when it is
+  // empty. So a deck holding a Changing World card and a pile of discards
+  // said it had nothing left. Campus Festival is the way in, because that is
+  // a plain draw for everybody rather than a draw of whatever is on top.
+  let state = stacked(fresh('reshuffle-past-a-world-card'), 'research', 'campus-festival');
+  const stuck = data.changingWorld.filter((card) => card.deck === 'social').map((card) => card.id);
+  assert.ok(stuck.length > 0, 'no Changing World card lives in the social deck, so this tests nothing');
+
+  const realSocial = data.decks.social.cards.slice(0, 8).map((card) => card.id);
+  state = structuredClone(state);
+  state.decks.social.draw = [...stuck];        // nothing but Changing World cards
+  state.decks.social.discard = [...realSocial];
+  state.players.forEach((player) => { player.hand = []; });
+  assert.strictEqual(state.rules.reshuffleDiscards, true, 'this test is about the reshuffle');
+
+  state.turn.seat = 0;
+  state.turn.phase = 'draw';
+  const { state: after, events } = applyAction(state, { type: 'drawCard', seat: 0, deck: 'research' }, data);
+
+  const dealt = events.filter((event) => event.type === 'cardDrawn' && event.fromWorld);
+  assert.ok(
+    dealt.length > 0,
+    'the social deck had eight cards in its discard pile and the festival handed out nothing',
+  );
+  for (const event of dealt) {
+    assert.ok(
+      realSocial.includes(event.cardId),
+      `the festival dealt ${event.cardId}, which was not one of the cards in the discard pile`,
+    );
+  }
+  for (const id of stuck) {
+    assert.ok(
+      after.decks.social.draw.includes(id) || after.decks.social.discard.includes(id),
+      `the Changing World card ${id} was walked past and then lost`,
+    );
+  }
+});
+
+test('every Changing World card names the deck it is shuffled into', () => {
+  // A printed card has one back and so lives in one deck for good. A card
+  // with no deck named would be put somewhere at random every game, which
+  // cannot be printed, so this catches the omission before anybody plays it.
+  for (const card of data.changingWorld) {
+    assert.ok(
+      DECKS.includes(card.deck),
+      `${card.title} says its deck is ${JSON.stringify(card.deck)}, which is not one of ${DECKS.join(', ')}`,
+    );
+  }
+});
+
+test('a Changing World card is dealt into the deck it names, every game', () => {
+  for (let i = 0; i < 25; i += 1) {
+    const state = fresh(`fixed-decks-${i}`);
+    for (const card of data.changingWorld) {
+      const found = DECKS.filter((deck) => state.decks[deck].draw.includes(card.id));
+      assert.deepStrictEqual(
+        found, [card.deck],
+        `on seed "fixed-decks-${i}" ${card.title} should be in the ${card.deck} deck and was in ${found.join(', ') || 'none'}`,
+      );
+    }
+  }
 });

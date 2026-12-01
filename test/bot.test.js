@@ -73,27 +73,37 @@ function playOut(seed, settings, watch) {
   return { state, steps };
 }
 
+/** Every step a bot has to be able to answer. */
+const EVERY_STEP = ['draw', 'work', 'discardFromHand', 'everyoneDiscards',
+  'tradeAcross', 'drawAndGive', 'resetChosenProject'];
+
 test('the bot offers something the engine will accept at every step of the turn', () => {
+  // Hunt for games rather than naming three. Which Changing World card a seed
+  // turns up depends on how the decks are dealt, so a fixed handful stopped
+  // covering everyoneDiscards the moment the cards were given fixed decks,
+  // and the test went red for a reason that had nothing to do with the bot.
   const seen = new Set();
-  for (const seed of ['bot-a', 'bot-b', 'bot-c']) {
+  let games = 0;
+  for (let i = 0; i < 40 && EVERY_STEP.some((step) => !seen.has(step)); i += 1) {
     for (const settings of [undefined, { defaultProjectSize: 'short' }]) {
-      const { steps } = playOut(seed, settings);
+      const { steps } = playOut(`bot-hunt-${i}`, settings);
       for (const step of steps) seen.add(step.where);
+      games += 1;
     }
   }
 
-  // If the bot never meets one of these, the test above proved nothing about it.
-  for (const step of ['draw', 'work', 'discardFromHand', 'everyoneDiscards', 'tradeAcross']) {
+  // If the bot never meets one of these, the walk above proved nothing about it.
+  for (const step of EVERY_STEP) {
     assert.ok(
       seen.has(step),
-      `these games never reached the ${step} step, so nothing here says the bot can answer it. The steps played were: ${[...seen].join(', ')}`,
+      `${games} games never reached the ${step} step, so nothing here says the bot can answer it. The steps played were: ${[...seen].join(', ')}`,
     );
   }
 });
 
 test('where every choice is a single card, the bot picks one the rules offer', () => {
   const checked = { draw: 0, world: 0 };
-  playOut('bot-legal', { defaultProjectSize: 'short' }, (state, seat, action) => {
+  const look = (state, seat, action) => {
     const pending = state.turn.pending;
     const inDrawStep = !pending && state.turn.phase === 'draw';
     if (!pending && !inDrawStep) return;        // the work step allows several cards at once
@@ -105,10 +115,16 @@ test('where every choice is a single card, the bot picks one the rules offer', (
       `at the ${stepName(state)} step the bot in seat ${seat + 1} chose ${JSON.stringify(action)}, which is not one of the ${offered.length} moves the rules offer`,
     );
     if (inDrawStep) checked.draw += 1; else checked.world += 1;
-  });
+  };
 
-  assert.ok(checked.draw > 0, 'the bot never reached a draw step in this game, so nothing was checked');
-  assert.ok(checked.world > 0, 'the bot never reached a Changing World question in this game, so nothing was checked');
+  // Again, play games until one asks a Changing World question rather than
+  // trusting a single seed to keep doing it.
+  for (let i = 0; i < 40 && checked.world === 0; i += 1) {
+    playOut(`bot-legal-${i}`, { defaultProjectSize: 'short' }, look);
+  }
+
+  assert.ok(checked.draw > 0, 'the bot never reached a draw step, so nothing was checked');
+  assert.ok(checked.world > 0, 'the bot never reached a Changing World question, so nothing was checked');
 });
 
 test('four bots play a whole game through to the end without anything throwing', () => {
