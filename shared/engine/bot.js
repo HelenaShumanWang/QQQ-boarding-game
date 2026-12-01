@@ -9,7 +9,7 @@
  * bluff, hoard, or read the table.
  */
 
-import { DECKS, STATS, commitAllowed, isComplete, legalActions, slotsForSeat } from './game.js';
+import { DECKS, STATS, commitAllowed, isComplete, legalActions, slotsForSeat, standingIsMet } from './game.js';
 
 /** What one draw from each deck is worth on average, measured from the data. */
 export function deckAverages(data) {
@@ -147,7 +147,61 @@ function handTotal(state, seat, data) {
  *   progress on a project it cannot finish yet. 0 means it only plays cards
  *   that are worth at least as much as they waste.
  */
+/**
+ * The cards in hand that would complete a Changing World card sitting on the
+ * table, if any. Completing one finishes a project outright and takes the
+ * star alone, so it beats anything else the turn could do.
+ * @returns {{standing: number, cardIds: string[]}|null}
+ */
+function standingWin(state, seat, data) {
+  const hand = state.players[seat].hand;
+  for (let index = 0; index < (state.standing ?? []).length; index += 1) {
+    const standing = state.standing[index];
+    const mine = hand.filter((id) => data.deckOf[id] === standing.deck);
+    if (mine.length === 0) continue;
+    // Never on the last card: the hand rule forbids it and this does not win
+    // the game by itself.
+    const spare = state.rules.keepOneCard ? hand.length - 1 : hand.length;
+    const reachable = slotsForSeat(seat, state.players.length)
+      .some((i) => state.slots[i]?.projectId);
+    if (!reachable) continue;
+    // Try the smallest set first, so it spends as little as it has to.
+    for (let take = 1; take <= Math.min(mine.length, spare); take += 1) {
+      for (const subset of combinations(mine, take)) {
+        const after = {
+          ...standing,
+          cards: [...standing.cards, ...subset.map((id) => ({ cardId: id, seat }))],
+        };
+        if (standingIsMet(after, data)) return { standing: index, cardIds: subset };
+      }
+    }
+  }
+  return null;
+}
+
+/** Every way of taking `take` of these, smallest hands only. */
+function combinations(list, take) {
+  if (take === 0) return [[]];
+  if (take > list.length) return [];
+  const out = [];
+  const walk = (start, picked) => {
+    if (picked.length === take) { out.push([...picked]); return; }
+    for (let i = start; i < list.length; i += 1) {
+      picked.push(list[i]);
+      walk(i + 1, picked);
+      picked.pop();
+    }
+  };
+  walk(0, []);
+  return out;
+}
+
 function pickWork(state, seat, data, patience) {
+  // A Changing World card you can complete is a whole project, so it comes
+  // before anything else the turn could do with the same cards.
+  const grab = standingWin(state, seat, data);
+  if (grab) return { type: 'placeOnStanding', seat, standing: grab.standing, cardIds: grab.cardIds };
+
   const hand = state.players[seat].hand;
   const chosen = state.turn.committedSlot;
   if (chosen === -1) return { type: 'endTurn', seat };   // already finished one
@@ -282,6 +336,16 @@ function botChoice(state, seat, data, pending, legal) {
     const options = legal.filter((a) => typeof a.toSeat === 'number');
     if (!card || options.length === 0) return legal[0];
     options.sort((a, b) => worth(card, nearbyNeed(state, a.toSeat)) - worth(card, nearbyNeed(state, b.toSeat)));
+    return options[0];
+  }
+
+  // Which project to finish outright with a Changing World card. Take the
+  // one furthest along, because the cards already in it are the ones that
+  // would otherwise be wasted.
+  if (pending.kind === 'standingFinish') {
+    const options = legal.filter((a) => typeof a.slot === 'number');
+    if (options.length === 0) return legal[0];
+    options.sort((a, b) => progress(state.slots[b.slot]) - progress(state.slots[a.slot]));
     return options[0];
   }
 

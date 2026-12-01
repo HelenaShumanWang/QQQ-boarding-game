@@ -78,7 +78,33 @@
         "kind": "resetChosenProject",
         "alsoDiagonal": true
       }
+    },
+    {
+      "id": "specialization",
+      "title": "Specialization",
+      "deck": "class",
+      "blurb": "Two of the same, and the room listens.",
+      "instruction": "This card stays on the table. The player who puts the second class card of a matching subject on it finishes a project at once and takes the star alone.",
+      "effect": {
+        "kind": "standing",
+        "deck": "class",
+        "count": 2,
+        "matching": true
+      }
+    },
+    {
+      "id": "phd-defense",
+      "title": "PhD Defense",
+      "deck": "research",
+      "blurb": "Years of it, defended in an afternoon.",
+      "instruction": "This card stays on the table. The player who puts the third research card on it finishes a project at once and takes the star alone.",
+      "effect": {
+        "kind": "standing",
+        "deck": "research",
+        "count": 3
+      }
     }
   ],
-  "_deck": "Which experience deck each card is shuffled into. Fixed, not random: a printed card has one back and so lives in one deck for good, and the digital game has to match it or the two versions are different games. Kate's note on the call was three for each category; the grouping is by what each card's effect is about and is the team's to change."
+  "_deck": "Which experience deck each card is shuffled into. Fixed, not random: a printed card has one back and so lives in one deck for good, and the digital game has to match it or the two versions are different games. Kate's note on the call was three for each category; the grouping is by what each card's effect is about and is the team's to change.",
+  "_standing": "A 'standing' effect does not settle when the card is drawn. The card goes onto the table and stays there, and players put cards on it on their own turns. Whoever puts the card on it that completes the set uses it to finish a project at once and takes the star alone, whatever the credit rule says. 'matching' means the cards have to be the same subject, which for a class card is its title."
 }
