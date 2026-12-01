@@ -51,6 +51,10 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     decks: [...root.querySelectorAll('.deck')],
   };
 
+  // The hand is a sideways scroller. Nothing said so, so mark which way
+  // there is more of it every time it moves.
+  el.hand.addEventListener('scroll', markHandOverflow, { passive: true });
+
   /** @type {any} */ let view = null;
   /** @type {Set<string>} */ const picked = new Set();
   /** The seat whose hand is on screen. In pass and play that moves each turn. */
@@ -66,6 +70,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
   // board with its bottom row cut off is worse than one that is a bit small.
   const stageWrap = root.querySelector('.stage-wrap');
   function fitStage() {
+    markHandOverflow();
     const style = getComputedStyle(stageWrap);
     const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
     const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
@@ -320,6 +325,23 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     if (newestNode) {
       newestNode.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
     }
+    markHandOverflow();
+  }
+
+  /**
+   * Show a soft edge and an arrow on whichever side of the hand has more
+   * cards than fit. A player who cannot see that the strip scrolls has no
+   * reason to try, and on a narrow phone that is a card they do not know
+   * they are holding. The 2px slack keeps the arrows off at the ends, where
+   * sub pixel widths leave a fraction of a pixel of scroll behind.
+   */
+  function markHandOverflow() {
+    const area = el.hand.parentElement;
+    if (!area) return;
+    const slack = el.hand.scrollWidth - el.hand.clientWidth;
+    const x = el.hand.scrollLeft;
+    area.classList.toggle('more-left', slack > 2 && x > 2);
+    area.classList.toggle('more-right', slack > 2 && x < slack - 2);
   }
 
   function renderActions() {

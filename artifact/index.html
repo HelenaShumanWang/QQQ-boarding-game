@@ -702,6 +702,52 @@ p { margin: 0; }
   .hand .card { touch-action: pan-x pan-y; cursor: default; }
 }
 
+/* The hand scrolls sideways once it holds more cards than fit, and a drawn
+   card is scrolled into view, which pushes the earlier ones off the left.
+   Nothing on screen said so: on a 360px phone the leftmost card was simply
+   not there, and a player with no reason to suspect a scroller does not go
+   looking for it. A soft edge and an arrow say which way the rest of the
+   hand is, and they appear only on the side that actually has more.
+
+   Deliberately not a button. It takes no pointer events at all, because the
+   one thing worse than no hint is a thing that looks pressable, sits on top
+   of a card, and swallows the tap meant for it. The player scrolls the
+   strip itself, which is what the arrow is pointing at. */
+.hand-area { position: relative; }
+.hand-area::before,
+.hand-area::after {
+  position: absolute;
+  bottom: 0.7rem;                                   /* the area's own bottom padding */
+  height: calc(var(--card-w) * 1.21 + 0.8rem);      /* the strip's own height */
+  width: 2.4rem;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--gold);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s var(--ease);
+  z-index: 2;
+}
+.hand-area::before {
+  content: '\2039';
+  left: 0.6rem;
+  background: linear-gradient(to right, var(--cream) 35%, rgba(249, 240, 212, 0));
+}
+.hand-area::after {
+  content: '\203a';
+  right: 0.6rem;
+  background: linear-gradient(to left, var(--cream) 35%, rgba(249, 240, 212, 0));
+}
+.hand-area.more-left::before,
+.hand-area.more-right::after { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hand-area::before,
+  .hand-area::after { transition: none; }
+}
+
 .hand .card:hover, .hand .card:focus-visible { transform: translateY(-9px); }
 .hand .card.picked {
   transform: translateY(-14px);
