@@ -36,7 +36,11 @@ export function frameInfo(kind) {
 function setDrawing(node, id, big = false) {
   const slot = node.querySelector('.card-art');
   if (!slot) return;
-  if (!id || !(manifest.drawings ?? []).includes(id)) {
+  // The manifest maps a card to its drawing rather than listing ids,
+  // because five different Class cards all say Social Sciences and all want
+  // the same picture.
+  const name = (manifest.drawings ?? {})[id];
+  if (!name) {
     slot.remove();
     return;
   }
@@ -53,7 +57,7 @@ function setDrawing(node, id, big = false) {
     slot.remove();
     return;
   }
-  slot.style.setProperty('--art', `url("${art(`cards/${id}.svg`)}")`);
+  slot.style.setProperty('--art', `url("${art(`cards/${name}.svg`)}")`);
   slot.hidden = false;
   // Only now do the words get a floor. A card with no drawing keeps the
   // whole face, which is how every card looked before this.
