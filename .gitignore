@@ -68,3 +68,4 @@ coverage/
 # the watercolour techniques. All generated from what is committed, none of
 # it source. Anything you want to keep belongs in docs/.
 /*.png
+/3Q-world-cards.pdf
