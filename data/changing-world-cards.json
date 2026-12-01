@@ -1,10 +1,11 @@
 {
   "_source": "3Q Cards doc, World Change Cards tab. Kate has not drawn these yet, so the app paints them on a gold and cream frame cut from her board.",
-  "_note": "These are shuffled into the three experience decks at setup. Drawing one plays it for the whole table, then the player who drew it draws again. The ids are the ones the first three were given and do not always match the titles any more: Kate renamed two of the cards in the doc, and an id that tests and saved games point at is not worth churning for a name nobody sees.",
+  "_note": "These are shuffled into the three experience decks at setup, each into the deck its own 'deck' field names, so that a printed card can carry that deck's back and still be indistinguishable from behind. Drawing one plays it for the whole table, then the player who drew it draws again. The ids are the ones the first three were given and do not always match the titles any more: Kate renamed two of the cards in the doc, and an id that tests and saved games point at is not worth churning for a name nobody sees.",
   "cards": [
     {
       "id": "trade-day",
       "title": "Career Fair",
+      "deck": "research",
       "blurb": "Everyone has something someone else needs.",
       "instruction": "Trade day. Each player may swap one card with the player across from them.",
       "effect": {
@@ -14,6 +15,7 @@
     {
       "id": "ai-boom",
       "title": "AI Homework",
+      "deck": "class",
       "blurb": "Your professor thinks you used AI on an assignment.",
       "instruction": "Every player discards one class card.",
       "effect": {
@@ -25,6 +27,7 @@
     {
       "id": "campus-festival",
       "title": "Campus Festival",
+      "deck": "social",
       "blurb": "Music on the lawn and nobody is going to the library today.",
       "instruction": "Every player draws two social cards.",
       "effect": {
@@ -36,6 +39,7 @@
     {
       "id": "ai-advances",
       "title": "AI Advances",
+      "deck": "class",
       "blurb": "Everything on the board just became last year.",
       "instruction": "Every unfinished project is swept away and replaced. The cards already in them go to the discard piles.",
       "effect": {
@@ -45,6 +49,7 @@
     {
       "id": "covid",
       "title": "COVID",
+      "deck": "social",
       "blurb": "Everyone goes home and the dorm goes quiet.",
       "instruction": "Anyone holding a social card sits out their next turn.",
       "effect": {
@@ -55,6 +60,7 @@
     {
       "id": "greek-life",
       "title": "Greek Life",
+      "deck": "social",
       "blurb": "Time for recruitment, and everyone is handing something out.",
       "instruction": "Everyone draws a social card, reads it, and gives it to a player of their choice.",
       "effect": {
@@ -65,6 +71,7 @@
     {
       "id": "patent-acquired",
       "title": "Patent Acquired",
+      "deck": "research",
       "blurb": "Somebody else filed it first.",
       "instruction": "Whoever drew this picks one unfinished project to send back to the start. The project across the table from it goes back too.",
       "effect": {
@@ -72,5 +79,6 @@
         "alsoDiagonal": true
       }
     }
-  ]
+  ],
+  "_deck": "Which experience deck each card is shuffled into. Fixed, not random: a printed card has one back and so lives in one deck for good, and the digital game has to match it or the two versions are different games. Kate's note on the call was three for each category; the grouping is by what each card's effect is about and is the team's to change."
 }

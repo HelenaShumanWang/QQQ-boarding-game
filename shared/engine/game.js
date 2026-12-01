@@ -46,10 +46,19 @@ export function createGame({ data, seed, players, settings = {} }) {
   }
 
   // The Changing World cards live inside the experience decks, the way they do
-  // on the table. Each one goes into a deck picked at random and is then
-  // shuffled in, so nobody knows which deck is about to change the world.
+  // on the table, each in the deck its own data says, and then shuffled in so
+  // nobody knows when it is coming.
+  //
+  // Which deck is fixed rather than picked per game, because a printed card
+  // has one back and so lives in one deck for good: a card that turns up in
+  // the Class deck one game and the Social deck the next cannot be printed
+  // at all without giving itself away from behind. A card with no deck named
+  // still gets one at random rather than being left out of the game, and a
+  // test catches the omission before anybody plays it.
   for (const card of data.changingWorld) {
-    const deck = DECKS[Math.floor(next(rng) * DECKS.length)];
+    const deck = DECKS.includes(card.deck)
+      ? card.deck
+      : DECKS[Math.floor(next(rng) * DECKS.length)];
     decks[deck].draw.push(card.id);
     shuffle(rng, decks[deck].draw);
   }
@@ -235,13 +244,24 @@ function drawRaw(state, deck) {
  * @param {DeckName} deck
  */
 function drawPlain(state, data, deck) {
-  for (let tries = 0; tries < 60; tries += 1) {
+  // The Changing World cards found on the way are held here, not put back on
+  // the pile. Pushing one onto the end of the draw pile meant the pile never
+  // reached empty, and drawRaw only shuffles the discards back in when it is
+  // empty, so a deck with a Changing World card in it and real cards in its
+  // discard reported itself out of cards. With every Changing World card now
+  // living in a fixed deck, that was no longer a corner.
+  const held = [];
+  let found = null;
+  for (let tries = 0; tries < 200; tries += 1) {
     const id = drawRaw(state, deck);
-    if (!id) return null;
-    if (!data.changingWorldById[id]) return id;
-    state.decks[deck].draw.push(id);
+    if (!id) break;
+    if (!data.changingWorldById[id]) { found = id; break; }
+    held.push(id);
   }
-  return null;
+  // Back on top, in the order they were in, so the deck is as it was apart
+  // from the one card taken out of it.
+  if (held.length > 0) state.decks[deck].draw.unshift(...held);
+  return found;
 }
 
 /* ----------------------------------------------------------------- actions */
