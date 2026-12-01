@@ -38,6 +38,15 @@ function fourPlayers() {
   return [0, 1, 2, 3].map((seat) => ({ id: `p${seat}`, name: `Player ${seat + 1}` }));
 }
 
+/**
+ * The two rules the game ran on before Kate's playtest notes: a finished
+ * project gave a star to both neighbours, and a player could empty their
+ * hand. The tests below that are about something else say so with this,
+ * so that changing the default did not quietly rewrite what they check.
+ * The new defaults have tests of their own further down.
+ */
+const SHARED_CREDIT = { creditForProject: 'both', keepOneCard: false };
+
 /** A dealt game. The seed is a word so a failing test can be replayed by hand. */
 function fresh(seed = 'test-table', settings = undefined) {
   return createGame({ data, seed, players: fourPlayers(), settings });
@@ -382,7 +391,7 @@ test('an empty deck that cannot be reshuffled says so instead of dealing nothing
 /* ------------------------------------------------------------ committing */
 
 test('you can only work on one project per turn', () => {
-  const state = holding(working(fresh('one-project'), 0), 0, 'class-01', 'class-02');
+  const state = holding(working(fresh('one-project', SHARED_CREDIT), 0), 0, 'class-01', 'class-02');
   const first = applyAction(state, { type: 'commit', seat: 0, slot: 3, cardIds: ['class-01'] }, data);
 
   assert.strictEqual(first.state.turn.committedSlot, 3, 'the game did not remember which project this turn is about');
@@ -429,7 +438,7 @@ test('a finished project will not take more cards, not even the one that replace
 });
 
 test('finishing a project gives a gold star to both of the players who share it', () => {
-  let state = fresh('two-stars');
+  let state = fresh('two-stars', SHARED_CREDIT);
   state = working(state, 0);
   state = holding(state, 0, 'class-12', 'social-01');
   state.slots[0].need = { iq: 3, eq: 2, fq: 2 };
@@ -460,7 +469,7 @@ test('finishing a project gives a gold star to both of the players who share it'
 });
 
 test('finishing a project deals a new one into the slot and sends the spent cards to their discard piles', () => {
-  let state = fresh('refill');
+  let state = fresh('refill', SHARED_CREDIT);
   state = working(state, 0);
   state = holding(state, 0, 'class-12', 'social-01');
   state.slots[0].need = { iq: 3, eq: 2, fq: 2 };
@@ -583,7 +592,7 @@ test('the statScale setting shrinks only the stat it names', () => {
 /* ------------------------------------------------------------------ stars */
 
 test('three stars ends the game', () => {
-  let state = fresh('three-stars');
+  let state = fresh('three-stars', SHARED_CREDIT);
   state = working(state, 0);
   state = holding(state, 0, 'class-12');
   state.players[0].stars = 2;
@@ -632,7 +641,7 @@ test('two partners crossing on the same project give the win to the finisher und
 
 /** Seat one and seat two both reach their third star on the project they share. */
 function crossTogether(tieBreak) {
-  let state = fresh(`tie-${tieBreak}`);
+  let state = fresh(`tie-${tieBreak}`, SHARED_CREDIT);
   state = working(state, 0);
   state = holding(state, 0, 'class-12');
   state.rules.tieBreak = tieBreak;
@@ -696,7 +705,7 @@ test('viewFor leaves the real game untouched', () => {
 /* ------------------------------------------------------- purity and refusals */
 
 test('applyAction never changes the state it was given', () => {
-  const start = holding(working(stacked(fresh('pure'), 'class', 'class-03'), 0), 0, 'class-12', 'social-01');
+  const start = holding(working(stacked(fresh('pure', SHARED_CREDIT), 'class', 'class-03'), 0), 0, 'class-12', 'social-01');
   start.slots[0].need = { iq: 3, eq: 2, fq: 2 };
   start.slots[0].have = { iq: 0, eq: 0, fq: 0 };
 
@@ -897,4 +906,118 @@ test('a Changing World card can be answered by a player whose turn it is not', (
     [0, 1, 3],
     'the game did not cross that player off the list of people it is waiting for',
   );
+});
+
+/* --------------------------------------------- the rules from the playtest */
+
+test('nobody starts holding a card that makes them discard another card', () => {
+  // "I think we need to make a rule that the cards that say discard another
+  // card cannot be in the initial 3 that you pull." There is nothing in front
+  // of you on the first turn, so the card asks for something you cannot give.
+  const asksForADiscard = (id) => data.cardById[id]?.effect?.kind === 'discardFromHand';
+  const everyOne = DECKS.flatMap((deck) => data.decks[deck].cards)
+    .filter((card) => card.effect?.kind === 'discardFromHand')
+    .map((card) => card.id);
+  assert.ok(everyOne.length > 0, 'the decks hold no discard cards, so this rule tests nothing');
+
+  for (let i = 0; i < 80; i += 1) {
+    const state = fresh(`opening-${i}`);
+    for (const player of state.players) {
+      const bad = player.hand.filter(asksForADiscard);
+      assert.deepStrictEqual(
+        bad, [],
+        `on seed "opening-${i}" a player started holding ${JSON.stringify(bad)}`,
+      );
+    }
+  }
+});
+
+test('a discard card dealt past at the start stays in its deck rather than going missing', () => {
+  // It goes back to the bottom of its own deck, not to the discard pile: it
+  // is a perfectly good card later, when there is something to discard.
+  for (let i = 0; i < 40; i += 1) {
+    const state = fresh(`opening-keep-${i}`);
+    const everywhere = [
+      ...DECKS.flatMap((deck) => [...state.decks[deck].draw, ...state.decks[deck].discard]),
+      ...state.players.flatMap((player) => player.hand),
+    ];
+    for (const deck of DECKS) {
+      for (const card of data.decks[deck].cards) {
+        assert.ok(
+          everywhere.includes(card.id),
+          `on seed "opening-keep-${i}" the card ${card.id} is not anywhere in the game`,
+        );
+      }
+    }
+  }
+});
+
+test('by default only the player who turns a project in takes the star', () => {
+  let state = fresh('credit-finisher');
+  state = working(state, 0);
+  state = holding(state, 0, 'class-12', 'social-01', 'class-01');
+  state.slots[0].need = { iq: 3, eq: 2, fq: 2 };
+  state.slots[0].have = { iq: 0, eq: 0, fq: 0 };
+
+  const { state: after, events } = applyAction(
+    state,
+    { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12', 'social-01'] },
+    data,
+  );
+
+  assert.deepStrictEqual(
+    after.players.map((p) => p.stars),
+    [1, 0, 0, 0],
+    'the player who placed the last card should take the star on their own',
+  );
+  const finished = events.find((e) => e.type === 'projectFinished');
+  assert.deepStrictEqual(finished.takers, [0], 'the finished project named the wrong taker');
+  assert.deepStrictEqual(
+    finished.partners, [0, 1],
+    'the two neighbours who share the project should still be recorded, whoever was credited',
+  );
+});
+
+test('you cannot put your last card into a project', () => {
+  // "You must always have at least one card in your hand."
+  let state = fresh('keep-one');
+  state = working(state, 0);
+  state = holding(state, 0, 'class-12');
+  state.slots[0].need = { iq: 9, eq: 9, fq: 9 };
+  state.slots[0].have = { iq: 0, eq: 0, fq: 0 };
+
+  assert.throws(
+    () => applyAction(state, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12'] }, data),
+    /Keep one card in hand/,
+    'a player emptied their hand on a project that was nowhere near finished',
+  );
+  assert.ok(
+    !legalActions(state, 0, data).some((a) => a.type === 'commit'),
+    'the rules still offered a commit that would empty the hand',
+  );
+});
+
+test('you can put your last card down when it is the card that wins the game', () => {
+  let state = fresh('keep-one-win');
+  state = working(state, 0);
+  state = holding(state, 0, 'class-12');
+  state.players[0].stars = 2;
+  state.slots[0].need = { iq: 1, eq: 1, fq: 1 };
+  state.slots[0].have = { iq: 0, eq: 1, fq: 1 };
+
+  const { state: after } = applyAction(state, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12'] }, data);
+  assert.strictEqual(after.players[0].hand.length, 0, 'the winning card should have left the hand');
+  assert.strictEqual(after.over, true, 'the game should be over');
+  assert.strictEqual(after.winner, 0, `the winner came out as ${JSON.stringify(after.winner)}`);
+});
+
+test('the hand rule can be switched off', () => {
+  let state = fresh('keep-one-off', { keepOneCard: false });
+  state = working(state, 0);
+  state = holding(state, 0, 'class-12');
+  state.slots[0].need = { iq: 9, eq: 9, fq: 9 };
+  state.slots[0].have = { iq: 0, eq: 0, fq: 0 };
+
+  const { state: after } = applyAction(state, { type: 'commit', seat: 0, slot: 0, cardIds: ['class-12'] }, data);
+  assert.strictEqual(after.players[0].hand.length, 0, 'with the rule off the hand should be allowed to empty');
 });

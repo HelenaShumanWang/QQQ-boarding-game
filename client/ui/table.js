@@ -277,7 +277,29 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
 
   function canCommitNow() {
     return !view.over && view.turn.seat === showing && view.turn.phase === 'work'
-      && !view.turn.pending && view.turn.committedSlot !== -1;
+      && !view.turn.pending && view.turn.committedSlot !== -1
+      && !heldBackByHandRule();
+  }
+
+  /**
+   * "Keep one card in hand." True when the player is down to their last card
+   * and it is not the card that wins the game, which is the one time they are
+   * allowed to put it down. The board asks rather than lets them try and then
+   * refuses, which is the same mistake in a different coat.
+   */
+  function heldBackByHandRule() {
+    if (!view.rules.keepOneCard) return false;
+    const hand = view.players[showing]?.hand ?? [];
+    if (hand.length !== 1) return false;
+    const card = data.cardById[hand[0]];
+    if (!card) return false;
+    if (view.players[showing].stars + 1 < view.rules.starsToWin) return true;
+    const stats = ['iq', 'eq', 'fq'];
+    return !reachableSlots().some((index) => {
+      const slot = view.slots[index];
+      if (!slot?.projectId) return false;
+      return stats.every((stat) => slot.have[stat] + card[stat] >= slot.need[stat]);
+    });
   }
 
   // What was in the hand last time it was drawn, so that a card which has
@@ -376,7 +398,9 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       // go on telling you to play cards, and then tapping and dragging did
       // nothing at all, with no word of explanation.
       if (!canCommitNow()) {
-        el.handTitle.textContent = 'That project is finished. Nothing more goes in this turn.';
+        el.handTitle.textContent = heldBackByHandRule()
+          ? 'That is your last card, and it does not finish the game. Keep one in hand.'
+          : 'That project is finished. Nothing more goes in this turn.';
         const end = button('Done, end my turn', () => {
           picked.clear();
           send({ type: 'endTurn', seat: showing });
@@ -876,7 +900,12 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       <p class="sheet-note">Every card is worth some IQ, EQ and FQ: what you know, how you get on with people, and how you handle money. Projects ask for all three, which is why no one deck will finish one.</p>
       <p class="sheet-note">First draw. Tap one of the three decks in the middle: Class, Research or Social. The card goes into your hand, unless it is worth nothing, in which case it is read out and thrown away.</p>
       <p class="sheet-note">Then work. Pick one of the two projects beside you and put in as many cards as you like. You and the player on the other side of that project are building it together, so anything either of you adds counts.</p>
-      <p class="sheet-note">When a project has all the IQ, EQ and FQ it asked for, you both take a gold star. First to ${view.rules.starsToWin} stars wins.</p>
+      <p class="sheet-note">${view.rules.creditForProject === 'finisher'
+        ? `When a project has all the IQ, EQ and FQ it asked for it is done, and only the player who put the last card in takes the gold star. You build it together and one of you turns it in, so when you add is as much of a choice as what.`
+        : `When a project has all the IQ, EQ and FQ it asked for, you both take a gold star.`} First to ${view.rules.starsToWin} stars wins.</p>
+      ${view.rules.keepOneCard
+        ? '<p class="sheet-note">Keep at least one card in hand. The only card you may play out of your last one is the card that wins you the game.</p>'
+        : ''}
       <p class="sheet-note">A Changing World card happens to everybody at once, and then you draw again.</p>`;
     const row = document.createElement('div');
     row.className = 'row';

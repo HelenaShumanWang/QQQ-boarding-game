@@ -108,6 +108,15 @@ export function createGame({ data, seed, players, settings = {} }) {
           state.decks[deck].discard.push(id);
           continue;
         }
+        // A card that makes you discard another card is no use as one of the
+        // three you start with: there is nothing in front of you to discard
+        // yet, and the card sits there asking for something you cannot give.
+        // Unlike a card worth nothing this one is perfectly good later, so it
+        // goes back to the bottom of its own deck rather than to the pile.
+        if (rules.openingHandAvoidsDiscardCards && card.effect?.kind === 'discardFromHand') {
+          state.decks[deck].draw.push(id);
+          continue;
+        }
         player.hand.push(id);
         break;
       }
@@ -439,6 +448,15 @@ function doCommit(s, data, action, events) {
   }
   const cardIds = action.cardIds ?? [];
   if (cardIds.length === 0) throw new Error('pick at least one card');
+  for (const id of cardIds) {
+    if (!player.hand.includes(id)) throw new Error('that card is not in your hand');
+  }
+  // "You must always have at least one card in your hand, unless you are
+  // playing the card that wins the game." Emptying your hand leaves you with
+  // nothing to answer a Changing World card with, and nothing to hold back.
+  if (!commitAllowed(s, data, seat, slot, cardIds)) {
+    throw new Error('Keep one card in hand. The only card you can play out of your last one is the card that wins the game.');
+  }
 
   const added = { iq: 0, eq: 0, fq: 0 };
   for (const id of cardIds) {
@@ -485,16 +503,32 @@ function finishProject(s, data, slot, events) {
   const project = data.projectById[slot.projectId];
   const waste = overshoot(slot);
 
-  for (const seat of partners) s.players[seat].stars += 1;
-  events.push({ type: 'projectFinished', slot: slot.index, projectId: slot.projectId, partners, overshoot: waste });
-  for (const seat of partners) events.push({ type: 'starAwarded', seat, stars: s.players[seat].stars });
+  // Both neighbours built it. Who gets the credit is a rule, not a fact.
+  // 'both' is the game the rules doc started from, where a star you take
+  // gives your neighbour one too. 'finisher' is the one who put the last
+  // card in, the one who turns it in, and only they take the star.
+  const takers = creditedSeats(s, slot, partners);
 
-  const names = partners.map((seat) => s.players[seat].name).join(' and ');
-  note(s, `${project.title} is finished. ${names} each take a gold star.`);
+  for (const seat of takers) s.players[seat].stars += 1;
+  events.push({
+    type: 'projectFinished',
+    slot: slot.index,
+    projectId: slot.projectId,
+    partners,
+    takers,
+    overshoot: waste,
+  });
+  for (const seat of takers) events.push({ type: 'starAwarded', seat, stars: s.players[seat].stars });
+
+  const names = takers.map((seat) => s.players[seat].name).join(' and ');
+  note(s, takers.length === 1
+    ? `${project.title} is finished. ${names} turned it in and takes the gold star.`
+    : `${project.title} is finished. ${names} each take a gold star.`);
 
   s.finished.push({
     projectId: slot.projectId,
     partners,
+    takers,
     round: s.round,
     cards: slot.cards.length,
     overshoot: waste,
@@ -518,6 +552,61 @@ function finishProject(s, data, slot, events) {
   }
 
   checkWinner(s, events);
+}
+
+/**
+ * May this seat put exactly these cards into this project? Only the hand size
+ * rule is checked here; reach and one project per turn are checked where the
+ * move is applied. Exported so the legal move list and the bot ask the same
+ * question the rule asks, instead of each keeping their own copy of it.
+ * @param {GameState} s
+ * @param {import('./data.js').GameData} data
+ * @param {number} seat
+ * @param {Slot} slot
+ * @param {string[]} cardIds
+ */
+export function commitAllowed(s, data, seat, slot, cardIds) {
+  if (cardIds.length === 0) return false;
+  if (!s.rules.keepOneCard) return true;
+  if (s.players[seat].hand.length > cardIds.length) return true;
+  return winsTheGame(s, data, seat, slot, cardIds);
+}
+
+/**
+ * Would playing exactly these cards into this project win the game outright?
+ * That is the one time a player is allowed to empty their hand.
+ * @param {GameState} s
+ * @param {import('./data.js').GameData} data
+ * @param {number} seat
+ * @param {Slot} slot
+ * @param {string[]} cardIds
+ */
+function winsTheGame(s, data, seat, slot, cardIds) {
+  const have = { ...slot.have };
+  for (const id of cardIds) {
+    const card = data.cardById[id];
+    if (!card) return false;
+    for (const stat of STATS) have[stat] += card[stat];
+  }
+  if (!isComplete({ ...slot, have })) return false;
+  const partners = seatsForSlot(slot.index, s.players.length);
+  if (!creditedSeats(s, slot, partners).includes(seat)) return false;
+  return s.players[seat].stars + 1 >= s.rules.starsToWin;
+}
+
+/**
+ * The seats that take a star for a finished project.
+ * @param {GameState} s
+ * @param {Slot} slot
+ * @param {number[]} partners the two neighbours who share the project
+ * @returns {number[]}
+ */
+function creditedSeats(s, slot, partners) {
+  if (s.rules.creditForProject !== 'finisher') return partners;
+  // The finisher is whoever is taking the turn: a project is only ever
+  // completed by a commit, and a commit is only legal on your own turn.
+  const seat = s.turn.seat;
+  return partners.includes(seat) ? [seat] : partners;
 }
 
 /**
@@ -818,6 +907,7 @@ export function legalActions(s, seat, data) {
       if (!s.slots[slot].projectId) continue;
       if (s.turn.committedSlot !== null && s.turn.committedSlot !== slot) continue;
       for (const id of s.players[seat].hand) {
+        if (!commitAllowed(s, data, seat, s.slots[slot], [id])) continue;
         out.push({ type: 'commit', seat, slot, cardIds: [id] });
       }
     }

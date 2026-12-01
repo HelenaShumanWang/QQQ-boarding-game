@@ -40,7 +40,7 @@ const STEPS = [
     id: 'together',
     at: '.slot.droppable',
     title: 'You are building it together',
-    body: 'The player on the other side of that project is adding cards to the same one. When it has all the IQ, EQ and FQ it asked for, you both take a gold star. That is why you never win alone.',
+    body: 'The player on the other side of that project is adding cards to the same one, and anything either of you puts in counts. But when it is finished, only the player who put the last card in takes the gold star. You build it together and one of you turns it in, so deciding when to finish it is half the game.',
     next: 'Next',
   },
   {

@@ -62,7 +62,8 @@ function menu() {
   head.append(el('p', 'tagline',
     'A board game about college life. Draw from Class, Research and Social to build your '
     + 'IQ, EQ and FQ, then spend them finishing projects with the players either side of you. '
-    + 'Every project is shared with a neighbour, so a star you take gives them one too. First to three gold stars.'));
+    + 'Every project is shared with a neighbour, but only the player who puts the last card in takes the star. '
+    + 'First to three gold stars.'));
   screen.append(head);
 
   // In the order somebody meets the game: learn a turn, play a whole one on

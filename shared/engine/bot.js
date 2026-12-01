@@ -9,7 +9,7 @@
  * bluff, hoard, or read the table.
  */
 
-import { DECKS, STATS, isComplete, legalActions, slotsForSeat } from './game.js';
+import { DECKS, STATS, commitAllowed, isComplete, legalActions, slotsForSeat } from './game.js';
 
 /** What one draw from each deck is worth on average, measured from the data. */
 export function deckAverages(data) {
@@ -165,7 +165,9 @@ function pickWork(state, seat, data, patience) {
       finisher = { slot: slot.index, cardIds: subset.cardIds, waste: subset.waste };
     }
   }
-  if (finisher) return { type: 'commit', seat, slot: finisher.slot, cardIds: finisher.cardIds };
+  if (finisher && commitAllowed(state, data, seat, state.slots[finisher.slot], finisher.cardIds)) {
+    return { type: 'commit', seat, slot: finisher.slot, cardIds: finisher.cardIds };
+  }
 
   // Otherwise feed the one project this seat has settled on, with the cards
   // that carry their weight there. Working on both would strand cards in two
@@ -184,7 +186,11 @@ function pickWork(state, seat, data, patience) {
       }
       if (helps > 0 && helps + patience >= wastes) useful.push(id);
     }
-    if (useful.length > 0) return { type: 'commit', seat, slot: slot.index, cardIds: useful };
+    // "Always keep one card in hand." Hold the least useful one back rather
+    // than give up the whole move, which is what a person would do.
+    let play = useful;
+    while (play.length > 0 && !commitAllowed(state, data, seat, slot, play)) play = play.slice(0, -1);
+    if (play.length > 0) return { type: 'commit', seat, slot: slot.index, cardIds: play };
   }
 
   return { type: 'endTurn', seat };

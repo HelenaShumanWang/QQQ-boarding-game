@@ -113,18 +113,27 @@ test('where every choice is a single card, the bot picks one the rules offer', (
 
 test('four bots play a whole game through to the end without anything throwing', () => {
   for (const seed of ['table-1', 'table-2', 'table-3']) {
-    for (const settings of [undefined, { defaultProjectSize: 'short' }]) {
-      const label = settings ? 'a short game' : "a game on Kate's numbers";
+    for (const settings of [
+      undefined,
+      { defaultProjectSize: 'short' },
+      { creditForProject: 'both' },
+      { defaultProjectSize: 'short', keepOneCard: false },
+    ]) {
+      const label = settings ? `a game on ${JSON.stringify(settings)}` : "a game on Kate's numbers";
       const { state, steps } = playOut(seed, settings);
 
       assert.strictEqual(state.over, true, `${label} on seed "${seed}" was still going after ${steps.length} moves`);
       assert.strictEqual(state.turn.phase, 'over', `${label} on seed "${seed}" ended but the turn is still in the ${state.turn.phase} step`);
 
       const stars = state.players.reduce((total, player) => total + player.stars, 0);
+      // One star per project when only the finisher is credited, two when
+      // both neighbours are. Either way every finished project hands out
+      // exactly as many stars as its rule says and not one more.
+      const perProject = state.rules.creditForProject === 'finisher' ? 1 : 2;
       assert.strictEqual(
         stars,
-        state.finished.length * 2,
-        `${label} on seed "${seed}" finished ${state.finished.length} projects, which is worth ${state.finished.length * 2} stars, and handed out ${stars}`,
+        state.finished.length * perProject,
+        `${label} on seed "${seed}" finished ${state.finished.length} projects, which is worth ${state.finished.length * perProject} stars, and handed out ${stars}`,
       );
       for (const project of state.finished) {
         assert.strictEqual(
@@ -166,6 +175,9 @@ test('the bot finishes a project when it is holding the cards to do it', () => {
   const state = structuredClone(fresh('bot-finisher'));
   state.turn.phase = 'work';
   state.turn.committedSlot = null;
+  // This one is about the bot seeing the finish, not about who is credited
+  // for it, so it runs on the rule it was written for.
+  state.rules.creditForProject = 'both';
   // Three IQ and two FQ, then two EQ and one FQ, which is exactly the project.
   state.players[0].hand = ['class-12', 'social-01', 'research-01'];
   state.slots[0].need = { iq: 3, eq: 2, fq: 3 };
