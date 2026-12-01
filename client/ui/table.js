@@ -873,8 +873,11 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     p.textContent = body;
     box.append(p);
     if (cardId) {
+      // Not .choices. A card in that row has a pointer cursor and lifts when
+      // you hover it, and this one does nothing when tapped: it is the card
+      // you drew, shown so you can read it before you decide who gets it.
       const row = document.createElement('div');
-      row.className = 'choices';
+      row.className = 'shown-card';
       row.append(experienceCard(data, cardId));
       box.append(row);
     }

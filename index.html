@@ -880,6 +880,12 @@ p { margin: 0; }
   box-shadow: var(--shadow-lift);
 }
 .modal h2 { font-size: 1.4rem; }
+/* A card the modal is showing you rather than offering you. No pointer, no
+   lift on hover: it does nothing when tapped, and a thing that looks
+   pressable and is not is worse than no picture of the card at all. */
+.modal .shown-card { display: flex; justify-content: center; }
+.modal .shown-card .card { --card-w: 108px; cursor: default; }
+
 .modal .choices { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
 .modal .choices .card { --card-w: 108px; cursor: pointer; transition: transform 0.16s var(--ease-back); }
 .modal .choices .card:hover { transform: translateY(-6px); }
