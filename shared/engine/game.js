@@ -108,6 +108,15 @@ export function createGame({ data, seed, players, settings = {} }) {
           state.decks[deck].discard.push(id);
           continue;
         }
+        // A card that makes you discard another card is no use as one of the
+        // three you start with: there is nothing in front of you to discard
+        // yet, and the card sits there asking for something you cannot give.
+        // Unlike a card worth nothing this one is perfectly good later, so it
+        // goes back to the bottom of its own deck rather than to the pile.
+        if (rules.openingHandAvoidsDiscardCards && card.effect?.kind === 'discardFromHand') {
+          state.decks[deck].draw.push(id);
+          continue;
+        }
         player.hand.push(id);
         break;
       }
@@ -375,7 +384,7 @@ function applyCardEffect(s, data, card, seat, events) {
   if (effect.kind === 'skipNextTurn') {
     player.skipNextTurn = true;
     events.push({ type: 'skipQueued', seat });
-    note(s, `${player.name} will sit out their next turn.`);
+    note(s, `${player.name} will sit out a turn.`);
     s.turn.phase = 'work';
     return;
   }
@@ -390,9 +399,9 @@ function applyCardEffect(s, data, card, seat, events) {
     }
     if (effect.orNextDrawn) {
       player.owesClassDiscard = true;
-      note(s, `${player.name} has no ${effect.deck} card, so the next one they draw goes away.`);
+      note(s, `${player.name} ${verb(player.name, 'have')} no ${effect.deck} card, so the next one drawn goes away.`);
     } else {
-      note(s, `${player.name} has no ${effect.deck} card to discard.`);
+      note(s, `${player.name} ${verb(player.name, 'have')} no ${effect.deck} card to discard.`);
     }
   }
 
@@ -439,6 +448,15 @@ function doCommit(s, data, action, events) {
   }
   const cardIds = action.cardIds ?? [];
   if (cardIds.length === 0) throw new Error('pick at least one card');
+  for (const id of cardIds) {
+    if (!player.hand.includes(id)) throw new Error('that card is not in your hand');
+  }
+  // "You must always have at least one card in your hand, unless you are
+  // playing the card that wins the game." Emptying your hand leaves you with
+  // nothing to answer a Changing World card with, and nothing to hold back.
+  if (!commitAllowed(s, data, seat, slot, cardIds)) {
+    throw new Error('Keep one card in hand. The only card you can play out of your last one is the card that wins the game.');
+  }
 
   const added = { iq: 0, eq: 0, fq: 0 };
   for (const id of cardIds) {
@@ -485,16 +503,32 @@ function finishProject(s, data, slot, events) {
   const project = data.projectById[slot.projectId];
   const waste = overshoot(slot);
 
-  for (const seat of partners) s.players[seat].stars += 1;
-  events.push({ type: 'projectFinished', slot: slot.index, projectId: slot.projectId, partners, overshoot: waste });
-  for (const seat of partners) events.push({ type: 'starAwarded', seat, stars: s.players[seat].stars });
+  // Both neighbours built it. Who gets the credit is a rule, not a fact.
+  // 'both' is the game the rules doc started from, where a star you take
+  // gives your neighbour one too. 'finisher' is the one who put the last
+  // card in, the one who turns it in, and only they take the star.
+  const takers = creditedSeats(s, slot, partners);
 
-  const names = partners.map((seat) => s.players[seat].name).join(' and ');
-  note(s, `${project.title} is finished. ${names} each take a gold star.`);
+  for (const seat of takers) s.players[seat].stars += 1;
+  events.push({
+    type: 'projectFinished',
+    slot: slot.index,
+    projectId: slot.projectId,
+    partners,
+    takers,
+    overshoot: waste,
+  });
+  for (const seat of takers) events.push({ type: 'starAwarded', seat, stars: s.players[seat].stars });
+
+  const names = takers.map((seat) => s.players[seat].name).join(' and ');
+  note(s, takers.length === 1
+    ? `${project.title} is finished. ${names} turned it in and ${verb(names, 'take')} the gold star.`
+    : `${project.title} is finished. ${names} each take a gold star.`);
 
   s.finished.push({
     projectId: slot.projectId,
     partners,
+    takers,
     round: s.round,
     cards: slot.cards.length,
     overshoot: waste,
@@ -518,6 +552,61 @@ function finishProject(s, data, slot, events) {
   }
 
   checkWinner(s, events);
+}
+
+/**
+ * May this seat put exactly these cards into this project? Only the hand size
+ * rule is checked here; reach and one project per turn are checked where the
+ * move is applied. Exported so the legal move list and the bot ask the same
+ * question the rule asks, instead of each keeping their own copy of it.
+ * @param {GameState} s
+ * @param {import('./data.js').GameData} data
+ * @param {number} seat
+ * @param {Slot} slot
+ * @param {string[]} cardIds
+ */
+export function commitAllowed(s, data, seat, slot, cardIds) {
+  if (cardIds.length === 0) return false;
+  if (!s.rules.keepOneCard) return true;
+  if (s.players[seat].hand.length > cardIds.length) return true;
+  return winsTheGame(s, data, seat, slot, cardIds);
+}
+
+/**
+ * Would playing exactly these cards into this project win the game outright?
+ * That is the one time a player is allowed to empty their hand.
+ * @param {GameState} s
+ * @param {import('./data.js').GameData} data
+ * @param {number} seat
+ * @param {Slot} slot
+ * @param {string[]} cardIds
+ */
+function winsTheGame(s, data, seat, slot, cardIds) {
+  const have = { ...slot.have };
+  for (const id of cardIds) {
+    const card = data.cardById[id];
+    if (!card) return false;
+    for (const stat of STATS) have[stat] += card[stat];
+  }
+  if (!isComplete({ ...slot, have })) return false;
+  const partners = seatsForSlot(slot.index, s.players.length);
+  if (!creditedSeats(s, slot, partners).includes(seat)) return false;
+  return s.players[seat].stars + 1 >= s.rules.starsToWin;
+}
+
+/**
+ * The seats that take a star for a finished project.
+ * @param {GameState} s
+ * @param {Slot} slot
+ * @param {number[]} partners the two neighbours who share the project
+ * @returns {number[]}
+ */
+function creditedSeats(s, slot, partners) {
+  if (s.rules.creditForProject !== 'finisher') return partners;
+  // The finisher is whoever is taking the turn: a project is only ever
+  // completed by a commit, and a commit is only legal on your own turn.
+  const seat = s.turn.seat;
+  return partners.includes(seat) ? [seat] : partners;
 }
 
 /**
@@ -553,6 +642,27 @@ function checkWinner(s, events) {
 /* --------------------------------------------------------- changing world */
 
 /**
+ * Sweep an unfinished project off the board and deal a new one in its place.
+ * Everything already put into it goes to the discard piles it came from, so
+ * the count of cards in the game is unchanged, and the project card itself
+ * goes to the project discard the way a finished one does.
+ * @param {GameState} s
+ * @param {import('./data.js').GameData} data
+ * @param {number} index
+ * @param {GameEvent[]} events
+ */
+function resetSlot(s, data, index, events) {
+  const slot = s.slots[index];
+  if (!slot?.projectId) return;
+  for (const entry of slot.cards) s.decks[data.deckOf[entry.cardId]].discard.push(entry.cardId);
+  s.projectDiscard.push(slot.projectId);
+  events.push({ type: 'projectReset', slot: index, projectId: slot.projectId, cards: slot.cards.length });
+  const fresh = dealSlot(s, data, index);
+  s.slots[index] = fresh;
+  if (fresh.projectId) events.push({ type: 'projectDealt', slot: index, projectId: fresh.projectId });
+}
+
+/**
  * @param {GameState} s
  * @param {import('./data.js').GameData} data
  * @param {any} world
@@ -564,13 +674,55 @@ function openWorldCard(s, data, world, events) {
   const seatCount = s.players.length;
 
   if (effect.kind === 'everyoneDraws') {
+    const howMany = Math.max(1, effect.count ?? 1);
     for (let seat = 0; seat < seatCount; seat += 1) {
-      const id = drawPlain(s, data, effect.deck);
-      if (!id) continue;
-      s.players[seat].hand.push(id);
-      events.push({ type: 'cardDrawn', seat, cardId: id, deck: effect.deck, fromWorld: true });
+      for (let n = 0; n < howMany; n += 1) {
+        const id = drawPlain(s, data, effect.deck);
+        if (!id) break;
+        s.players[seat].hand.push(id);
+        events.push({ type: 'cardDrawn', seat, cardId: id, deck: effect.deck, fromWorld: true });
+      }
     }
-    note(s, `Everyone drew a ${effect.deck} card.`);
+    note(s, howMany === 1
+      ? `Everyone drew a ${effect.deck} card.`
+      : `Everyone drew ${howMany} ${effect.deck} cards.`);
+    closeWorldCard(s, data, events);
+    return;
+  }
+
+  // "Anyone with a social card currently in your hand, skip your next turn."
+  // Nobody chooses anything, so it settles itself and the turn carries on.
+  if (effect.kind === 'skipIfHolding') {
+    const caught = [];
+    for (let seat = 0; seat < seatCount; seat += 1) {
+      if (!s.players[seat].hand.some((id) => data.deckOf[id] === effect.deck)) continue;
+      s.players[seat].skipNextTurn = true;
+      caught.push(seat);
+      events.push({ type: 'skipQueued', seat });
+    }
+    note(s, caught.length === 0
+      ? `Nobody is holding a ${effect.deck} card, so nothing changes.`
+      : `${caught.map((seat) => s.players[seat].name).join(', ')} held a ${effect.deck} card and will sit out a turn.`);
+    closeWorldCard(s, data, events);
+    return;
+  }
+
+  // "All uncompleted projects on the board are replaced and start new."
+  // The cards already put in go to their discard piles, the same as they do
+  // when a project is finished, so nothing vanishes from the game.
+  if (effect.kind === 'resetAllProjects') {
+    let wiped = 0;
+    for (let index = 0; index < s.slots.length; index += 1) {
+      if (!s.slots[index]?.projectId) continue;
+      wiped += 1;
+      resetSlot(s, data, index, events);
+    }
+    // The project this turn was about may not be there any more, so the one
+    // project per turn promise has nothing left to hold the player to.
+    s.turn.committedSlot = null;
+    note(s, wiped === 0
+      ? 'There was nothing on the board to replace.'
+      : `${wiped} unfinished project${wiped === 1 ? '' : 's'} swept off the board and replaced.`);
     closeWorldCard(s, data, events);
     return;
   }
@@ -589,6 +741,51 @@ function openWorldCard(s, data, world, events) {
     s.turn.phase = 'world';
     s.turn.pending = { kind: 'everyoneDiscards', deck: effect.deck, waiting, chosen: {} };
     events.push({ type: 'askWorldDiscard', deck: effect.deck, waiting });
+    return;
+  }
+
+  // "Everyone draw a social card, read it, and then give it to a player of
+  // your choice." The card is never really yours: it waits here until you say
+  // where it goes, so it cannot be played or counted in the meantime.
+  if (effect.kind === 'drawAndGive') {
+    /** @type {Record<number, string>} */
+    const drawn = {};
+    const waiting = [];
+    for (let seat = 0; seat < seatCount; seat += 1) {
+      const id = drawPlain(s, data, effect.deck);
+      if (!id) continue;
+      drawn[seat] = id;
+      waiting.push(seat);
+    }
+    if (waiting.length === 0) {
+      note(s, `The ${effect.deck} deck had nothing left, so nothing changes.`);
+      closeWorldCard(s, data, events);
+      return;
+    }
+    s.turn.phase = 'world';
+    s.turn.pending = { kind: 'drawAndGive', deck: effect.deck, waiting, drawn, given: {} };
+    events.push({ type: 'askGive', deck: effect.deck, waiting });
+    return;
+  }
+
+  // "Choose one uncompleted project to force them to start from scratch. The
+  // project at the diagonal receives the same treatment." Only the player who
+  // drew the card chooses.
+  if (effect.kind === 'resetChosenProject') {
+    const options = s.slots.filter((slot) => slot?.projectId).map((slot) => slot.index);
+    if (options.length === 0) {
+      note(s, 'There was no project on the board to send back to the start.');
+      closeWorldCard(s, data, events);
+      return;
+    }
+    s.turn.phase = 'world';
+    s.turn.pending = {
+      kind: 'resetChosenProject',
+      waiting: [s.turn.seat],
+      options,
+      alsoDiagonal: effect.alsoDiagonal !== false,
+    };
+    events.push({ type: 'askProjectReset', seat: s.turn.seat, options });
     return;
   }
 
@@ -625,13 +822,70 @@ function resolveWorldChoice(s, data, action, events) {
       throw new Error('that card is not in your hand');
     }
     pending.offers[seat] = action.cardId ?? null;
+  } else if (pending.kind === 'drawAndGive') {
+    const to = action.toSeat;
+    if (typeof to !== 'number' || !s.players[to]) throw new Error('pick somebody to give it to');
+    if (to === seat) throw new Error('the card has to go to somebody else');
+    pending.given[seat] = to;
+  } else if (pending.kind === 'resetChosenProject') {
+    const slot = action.slot;
+    if (!pending.options.includes(slot)) throw new Error('pick one of the projects on the table');
+    pending.slot = slot;
   }
 
   pending.waiting = pending.waiting.filter((x) => x !== seat);
   if (pending.waiting.length > 0) return;
 
   if (pending.kind === 'tradeAcross') doTrade(s, data, pending, events);
+  if (pending.kind === 'drawAndGive') doGive(s, data, pending, events);
+  if (pending.kind === 'resetChosenProject') doProjectReset(s, data, pending, events);
   closeWorldCard(s, data, events);
+}
+
+/**
+ * Hand each drawn card to the player it was promised to. Nobody holds their
+ * own: the card goes straight from the deck to somebody else's hand.
+ * @param {GameState} s
+ * @param {import('./data.js').GameData} data
+ * @param {any} pending
+ * @param {GameEvent[]} events
+ */
+function doGive(s, data, pending, events) {
+  for (const key of Object.keys(pending.drawn)) {
+    const from = Number(key);
+    const cardId = pending.drawn[from];
+    const to = pending.given[from];
+    if (to === undefined) {
+      // Nobody said where it goes, which can only happen if the answer never
+      // came. The card goes back rather than out of the game.
+      s.decks[data.deckOf[cardId]].discard.push(cardId);
+      continue;
+    }
+    s.players[to].hand.push(cardId);
+    events.push({ type: 'cardGiven', from, to });
+    note(s, `${s.players[from].name} gave a ${pending.deck} card to ${s.players[to].name}.`,
+      /* only the two of them can read which card it was */ undefined);
+  }
+}
+
+/**
+ * Send the chosen project, and the one across the table from it, back to the
+ * start. Everything in them goes to the discard piles it came from.
+ * @param {GameState} s
+ * @param {import('./data.js').GameData} data
+ * @param {any} pending
+ * @param {GameEvent[]} events
+ */
+function doProjectReset(s, data, pending, events) {
+  const targets = [pending.slot];
+  if (pending.alsoDiagonal) {
+    const diagonal = (pending.slot + Math.floor(s.slots.length / 2)) % s.slots.length;
+    if (diagonal !== pending.slot && s.slots[diagonal]?.projectId) targets.push(diagonal);
+  }
+  const names = targets.map((index) => data.projectById[s.slots[index].projectId].title);
+  for (const index of targets) resetSlot(s, data, index, events);
+  if (s.turn.committedSlot !== null && targets.includes(s.turn.committedSlot)) s.turn.committedSlot = null;
+  note(s, `${names.join(' and ')} went back to the start.`);
 }
 
 /**
@@ -687,7 +941,8 @@ function closeWorldCard(s, data, events) {
   s.turn.worldCardId = null;
   s.turn.pending = null;
   s.turn.phase = 'draw';
-  note(s, `${s.players[s.turn.seat].name} draws again.`);
+  const again = s.players[s.turn.seat].name;
+  note(s, `${again} ${verb(again, 'draw')} again.`);
 }
 
 /* -------------------------------------------------------------- turn order */
@@ -709,7 +964,7 @@ function endTurn(s, data, events) {
     if (s.players[seat].skipNextTurn) {
       s.players[seat].skipNextTurn = false;
       events.push({ type: 'turnSkipped', seat });
-      note(s, `${s.players[seat].name} sits this one out.`);
+      note(s, `${s.players[seat].name} ${verb(s.players[seat].name, 'sit')} this one out.`);
       continue;
     }
     break;
@@ -764,6 +1019,18 @@ export function viewFor(state, seat) {
       discardCount: state.decks[deck].discard.length,
     };
   }
+  // A pending question carries everybody's answers so the engine can settle
+  // it. The screen only ever needs this seat's own, and in a pass and play
+  // game the screen is in front of whoever is holding the device, so the
+  // rest is cut out here rather than trusted not to be looked at.
+  const pending = view.turn?.pending;
+  if (pending) {
+    const mineOnly = (map) => (map && map[seat] !== undefined ? { [seat]: map[seat] } : {});
+    if (pending.drawn) pending.drawn = mineOnly(pending.drawn);
+    if (pending.offers) pending.offers = mineOnly(pending.offers);
+    if (pending.chosen) pending.chosen = mineOnly(pending.chosen);
+  }
+
   view.projectDraw = [];
   view.projectDrawCount = state.projectDraw.length;
   view.rng = { s: 0 };
@@ -790,6 +1057,12 @@ export function legalActions(s, seat, data) {
         for (const id of s.players[seat].hand) {
           if (data.deckOf[id] === pending.deck) out.push({ type: 'worldChoice', seat, cardId: id });
         }
+      } else if (pending.kind === 'drawAndGive') {
+        for (const other of s.players) {
+          if (other.seat !== seat) out.push({ type: 'worldChoice', seat, toSeat: other.seat });
+        }
+      } else if (pending.kind === 'resetChosenProject') {
+        for (const slot of pending.options) out.push({ type: 'worldChoice', seat, slot });
       } else {
         out.push({ type: 'worldChoice', seat, cardId: null });
         for (const id of s.players[seat].hand) out.push({ type: 'worldChoice', seat, cardId: id });
@@ -818,6 +1091,7 @@ export function legalActions(s, seat, data) {
       if (!s.slots[slot].projectId) continue;
       if (s.turn.committedSlot !== null && s.turn.committedSlot !== slot) continue;
       for (const id of s.players[seat].hand) {
+        if (!commitAllowed(s, data, seat, s.slots[slot], [id])) continue;
         out.push({ type: 'commit', seat, slot, cardIds: [id] });
       }
     }
@@ -835,6 +1109,19 @@ export function legalActions(s, seat, data) {
  *   whoever is holding the device, so a line naming a card somebody drew
  *   hands them the very thing the curtain is there to hide.
  */
+/**
+ * The present tense verb that belongs with a player's name. A seat can be
+ * called You, which is the default for the player in a game against bots,
+ * and "You draws again" is not English. Pass the plain form.
+ * @param {string} name
+ * @param {string} base
+ */
+function verb(name, base) {
+  const irregular = { have: 'has', do: 'does', be: 'is' };
+  if (String(name).trim().toLowerCase() === 'you') return base;
+  return irregular[base] ?? `${base}s`;
+}
+
 function note(s, text, only) {
   const line = { round: s.round, seat: s.turn.seat, text };
   if (only !== undefined) line.only = only;

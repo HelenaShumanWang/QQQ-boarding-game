@@ -9,7 +9,7 @@
  * bluff, hoard, or read the table.
  */
 
-import { DECKS, STATS, isComplete, legalActions, slotsForSeat } from './game.js';
+import { DECKS, STATS, commitAllowed, isComplete, legalActions, slotsForSeat } from './game.js';
 
 /** What one draw from each deck is worth on average, measured from the data. */
 export function deckAverages(data) {
@@ -165,7 +165,9 @@ function pickWork(state, seat, data, patience) {
       finisher = { slot: slot.index, cardIds: subset.cardIds, waste: subset.waste };
     }
   }
-  if (finisher) return { type: 'commit', seat, slot: finisher.slot, cardIds: finisher.cardIds };
+  if (finisher && commitAllowed(state, data, seat, state.slots[finisher.slot], finisher.cardIds)) {
+    return { type: 'commit', seat, slot: finisher.slot, cardIds: finisher.cardIds };
+  }
 
   // Otherwise feed the one project this seat has settled on, with the cards
   // that carry their weight there. Working on both would strand cards in two
@@ -184,7 +186,11 @@ function pickWork(state, seat, data, patience) {
       }
       if (helps > 0 && helps + patience >= wastes) useful.push(id);
     }
-    if (useful.length > 0) return { type: 'commit', seat, slot: slot.index, cardIds: useful };
+    // "Always keep one card in hand." Hold the least useful one back rather
+    // than give up the whole move, which is what a person would do.
+    let play = useful;
+    while (play.length > 0 && !commitAllowed(state, data, seat, slot, play)) play = play.slice(0, -1);
+    if (play.length > 0) return { type: 'commit', seat, slot: slot.index, cardIds: play };
   }
 
   return { type: 'endTurn', seat };
@@ -265,6 +271,38 @@ function botChoice(state, seat, data, pending, legal) {
     const options = legal.filter((a) => a.cardId);
     options.sort((a, b) => worth(data.cardById[a.cardId], need) - worth(data.cardById[b.cardId], need));
     return options[0] ?? legal[0];
+  }
+
+  // "Give it to a player of your choice." Hand it to whoever can do least
+  // with it. The bot cannot see anybody's hand, but it can see what the
+  // projects each player sits beside are still short of, and a card that
+  // feeds nothing is the one you can afford to be generous with.
+  if (pending.kind === 'drawAndGive') {
+    const card = data.cardById[pending.drawn?.[seat]];
+    const options = legal.filter((a) => typeof a.toSeat === 'number');
+    if (!card || options.length === 0) return legal[0];
+    options.sort((a, b) => worth(card, nearbyNeed(state, a.toSeat)) - worth(card, nearbyNeed(state, b.toSeat)));
+    return options[0];
+  }
+
+  // "Choose one unfinished project to send back to the start." The one across
+  // the table goes too, so the sum is what matters: wreck the most work that
+  // is not yours and the least that is.
+  if (pending.kind === 'resetChosenProject') {
+    const mine = slotsForSeat(seat, state.players.length);
+    const options = legal.filter((a) => typeof a.slot === 'number');
+    if (options.length === 0) return legal[0];
+    const damage = (index) => {
+      const slot = state.slots[index];
+      if (!slot?.projectId) return 0;
+      return progress(slot) * (mine.includes(index) ? -1 : 1);
+    };
+    const total = (index) => {
+      const diagonal = (index + Math.floor(state.slots.length / 2)) % state.slots.length;
+      return damage(index) + (diagonal === index ? 0 : damage(diagonal));
+    };
+    options.sort((a, b) => total(b.slot) - total(a.slot));
+    return options[0];
   }
 
   if (pending.kind === 'tradeAcross') {

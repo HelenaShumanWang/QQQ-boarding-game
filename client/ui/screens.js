@@ -73,6 +73,22 @@ export function settingsBlock(data, current, onChange, editable = true) {
   extraList.className = 'chooser';
 
   extraList.append(toggle({
+    checked: chosen.creditForProject === 'finisher',
+    editable,
+    title: 'Only the player who turns it in gets the star',
+    note: 'Both neighbours build a project and anything either of them adds counts, but the gold star goes to whoever puts the last card in. Turn this off and they both take one, which is the game the rules doc started from.',
+    onChange: (on) => { chosen.creditForProject = on ? 'finisher' : 'both'; onChange(chosen); },
+  }));
+
+  extraList.append(toggle({
+    checked: chosen.keepOneCard !== false,
+    editable,
+    title: 'Always keep a card in hand',
+    note: 'You may never empty your hand. The only card you can play out of your last one is the card that wins you the game.',
+    onChange: (on) => { chosen.keepOneCard = on; onChange(chosen); },
+  }));
+
+  extraList.append(toggle({
     checked: chosen.reshuffleDiscards,
     editable,
     title: 'Shuffle the discards back in',
@@ -84,7 +100,7 @@ export function settingsBlock(data, current, onChange, editable = true) {
     checked: chosen.tieBreak === 'finisher',
     editable,
     title: 'One winner, not two',
-    note: 'Both partners take a star from the same project, so they often reach the last one together. With this on, the player who placed the final card takes the win.',
+    note: 'Only matters when both partners take a star, because then they can reach the last one together. With this on, the player who placed the final card takes the win.',
     onChange: (on) => { chosen.tieBreak = on ? 'finisher' : 'shared'; onChange(chosen); },
   }));
 
