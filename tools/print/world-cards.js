@@ -46,12 +46,38 @@ const CARD_H = Math.round(CARD_W / ASPECT);   // 94mm, so the cut line matches
                                               // slicing 3mm off each end
 
 const data = JSON.parse(readFileSync(join(ROOT, 'data', 'changing-world-cards.json'), 'utf8'));
+
+/**
+ * The two from Kate's doc that the app does not run yet. Both need a
+ * Changing World card that stays on the table and collects cards across
+ * turns, which the engine has no idea about, so they are not in data/ where
+ * the app would deal them and do nothing. A person at a table can simply
+ * follow the rule, so a printed set should have all nine.
+ */
+const NOT_IN_THE_APP = [
+  {
+    id: 'specialization',
+    title: 'Specialization',
+    blurb: 'Two of the same, and the room listens.',
+    instruction: 'First player to put two matching subject class cards on this card '
+      + 'uses it to finish a project at once and take all the credit.',
+  },
+  {
+    id: 'phd-defense',
+    title: 'PhD Defense',
+    blurb: 'Years of it, defended in an afternoon.',
+    instruction: 'First player to put three research cards on this card uses it to '
+      + 'finish a project at once and take all the credit.',
+  },
+];
 const frame = readFileSync(join(ROOT, 'client', 'art', 'frame-world.webp')).toString('base64');
 const drawing = (id) => {
   try {
     return readFileSync(join(ROOT, 'client', 'art', 'cards', `${id}.svg`)).toString('base64');
   } catch { return null; }
 };
+
+const ALL = [...data.cards, ...NOT_IN_THE_APP];
 
 const chunk = (list, n) => list.reduce((out, item, i) => {
   if (i % n === 0) out.push([]);
@@ -170,10 +196,11 @@ const page = `<!doctype html><meta charset="utf-8">
     text-align: center;
   }
 </style>
-${chunk(data.cards, 4).map((group, i, all) => `<div class="page">
+${chunk(ALL, 4).map((group, i, all) => `<div class="page">
   <div class="sheet">${group.map(card).join('')}</div>
-  <p class="note">3Q Changing World cards, sheet ${i + 1} of ${all.length}.
-     Cut on the dashed line. Print at 100%, no scaling to fit.</p>
+  <p class="note">3Q Changing World cards, sheet ${i + 1} of ${all.length}. Nine cards.
+     Cut on the dashed line. Print at 100%, no scaling to fit.<br>
+     Specialization and PhD Defense are played by hand: the digital version does not run them yet.</p>
 </div>`).join('')}`;
 
 const browser = await chromium.launch();
@@ -183,5 +210,6 @@ await tab.waitForTimeout(600);
 const pdf = await tab.pdf({ format: 'A4', printBackground: true, margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' } });
 writeFileSync(OUT, pdf);
 await browser.close();
-console.log(`wrote ${data.cards.length} Changing World cards to 3Q-world-cards.pdf`
-  + ` at ${CARD_W}x${CARD_H}mm`);
+console.log(`wrote ${ALL.length} Changing World cards to 3Q-world-cards.pdf`
+  + ` at ${CARD_W}x${CARD_H}mm`
+  + ` (${data.cards.length} the app runs, ${NOT_IN_THE_APP.length} played by hand)`);

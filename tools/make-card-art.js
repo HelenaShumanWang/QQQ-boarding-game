@@ -36,6 +36,9 @@ const BATCHES = [
   'scenes-projects-a.js', 'scenes-projects-b.js', 'scenes-world.js',
   'scenes-class.js', 'scenes-research-a.js', 'scenes-research-b.js',
   'scenes-social-a.js', 'scenes-social-b.js',
+  // the two Changing World cards the app does not run yet, drawn so the
+  // printed set can carry all nine
+  'scenes-world-extra.js',
 ];
 
 /**
@@ -106,9 +109,16 @@ function wiring() {
   return map;
 }
 
+/**
+ * Painted, but not on any card the app deals. Specialization and PhD
+ * Defense are in Kate's doc and on the printed sheet, and the app does not
+ * run them yet, so they get a drawing and no entry in the card map.
+ */
+const PRINT_ONLY = ['specialization', 'phd-defense'];
+
 const { scenes, missing } = await collectScenes();
 const map = wiring();
-const wanted = [...new Set(Object.values(map))].sort();
+const wanted = [...new Set([...Object.values(map), ...PRINT_ONLY])].sort();
 const have = wanted.filter((name) => scenes[name]);
 const absent = wanted.filter((name) => !scenes[name]);
 
@@ -132,6 +142,7 @@ if (process.argv.includes('--list')) {
   );
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   console.log(`painted ${have.length} of ${wanted.length} drawings`
-    + ` for ${Object.keys(manifest.drawings).length} cards`);
+    + ` for ${Object.keys(manifest.drawings).length} cards`
+    + `, plus ${PRINT_ONLY.length} for the printed sheet only`);
   if (absent.length) console.log(`still to paint: ${absent.join(', ')}`);
 }
