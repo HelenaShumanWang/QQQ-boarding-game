@@ -96,12 +96,22 @@ const page = `<!doctype html><meta charset="utf-8">
     overflow: hidden;
     break-after: page;
     break-inside: avoid;
+    /* Two rows of 94mm leave 80mm over. Centred, that is even margin top and
+       bottom rather than the cards shoved to the top of the paper. */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4mm;
   }
   .page:last-of-type { break-after: auto; }
+  /* Two to a row, not three. Three 63mm cards with gaps between them come
+     to 197mm, and A4 less its margins is 190mm, so the outer column of
+     every row was being cut off at the paper's edge. Two rows of two leaves
+     room to get a blade in without touching the next card. */
   .sheet {
     display: grid;
-    grid-template-columns: repeat(3, ${CARD_W}mm);
-    gap: 4mm;
+    grid-template-columns: repeat(2, ${CARD_W}mm);
+    gap: 6mm;
     justify-content: center;
   }
   /* A hairline box so the cards can be cut apart. It prints, the frame's own
@@ -137,9 +147,9 @@ const page = `<!doctype html><meta charset="utf-8">
   .art {
     position: absolute;
     left: 50%;
-    top: 40%;
+    top: 36%;
     transform: translateX(-50%);
-    width: 38%;
+    width: 52%;
     height: auto;
   }
   /* The instruction is what a player actually has to do, so it sits on its
@@ -160,7 +170,7 @@ const page = `<!doctype html><meta charset="utf-8">
     text-align: center;
   }
 </style>
-${chunk(data.cards, 6).map((group, i, all) => `<div class="page">
+${chunk(data.cards, 4).map((group, i, all) => `<div class="page">
   <div class="sheet">${group.map(card).join('')}</div>
   <p class="note">3Q Changing World cards, sheet ${i + 1} of ${all.length}.
      Cut on the dashed line. Print at 100%, no scaling to fit.</p>
