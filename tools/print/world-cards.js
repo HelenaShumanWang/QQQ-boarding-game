@@ -1,25 +1,34 @@
 /**
- * A sheet of the Changing World cards, ready to print and cut.
+ * The Changing World cards, front and back, ready to print, cut and fold.
  *
  * Kate's printed set (art-source/3Q_all_cards.pdf) has the board, the backs,
  * the projects and the three experience decks. It has no Changing World
- * cards: she had not drawn them when that file was made, and the app paints
- * them on a gold and cream frame cut from her board. This builds the missing
- * sheet from the same frame, the same words in data/, and the same
- * watercolour drawings the app uses, so the printed card and the card on
- * screen say and show the same thing.
+ * cards: she had not drawn them when that file was made.
+ *
+ * Three things this has to get right that the app does not care about.
+ *
+ * A back. A Changing World card is shuffled into one of the three experience
+ * decks, so from behind it has to be that deck's back or everyone sees it
+ * coming. There is no Changing World back and there should not be one. The
+ * app uses the project back for them, which is arbitrary and harmless there
+ * because a Changing World card is never face down on screen.
+ *
+ * A shape. The gold frame is 0.67 wide to tall, the same shape as a project
+ * card. The experience cards are 0.82. A 0.67 card in a 0.82 deck shows in
+ * the deck as plainly as a wrong back, so the gold frame is stretched to
+ * 0.82 here. It is an abstract wash, so the stretch does not read; cropping
+ * it instead would cut the painted border off the top and bottom.
+ *
+ * A deck each. The app puts each Changing World card into a deck picked at
+ * random every game. A printed card has one back and so lives in one deck
+ * for good. Kate's note on the call was three for each category, so they are
+ * grouped three to a deck below, by what each card's effect is about. That
+ * grouping is a proposal, not something she wrote down.
  *
  *   node tools/print/world-cards.js      writes 3Q-world-cards.pdf
  *
- * Needs Playwright on the machine running it. Print the result at 100 per
- * cent; letting the printer scale it to fit makes the cards the wrong size
- * and they will not match the rest of the deck.
- *
- * One thing still open: these are shuffled into the three experience decks,
- * so a printed Changing World card has to be the same size as an experience
- * card or it shows in the deck. The gold frame is 0.67 wide to tall and the
- * experience frames are 0.84, so this prints at the gold frame's own shape
- * and the frame needs repainting at the other one before a real set is cut.
+ * Needs Playwright on the machine running it. Print at 100 per cent; letting
+ * the printer scale to fit makes the cards the wrong size.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -36,23 +45,18 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = join(ROOT, '3Q-world-cards.pdf');
 
-/* A poker card, which is what the rest of the set is sized for. The frame is
-   0.6697 wide to tall, so the picture is let into the card rather than
-   stretched to it. */
-const ASPECT = 0.6697;          // the gold frame's own shape, from the manifest
+/* An experience card's shape, because that is the deck these go into. */
+const ASPECT = 0.82;
 const CARD_W = 63;
-const CARD_H = Math.round(CARD_W / ASPECT);   // 94mm, so the cut line matches
-                                              // the painting instead of
-                                              // slicing 3mm off each end
+const CARD_H = Math.round(CARD_W / ASPECT);   // 77mm
 
 const data = JSON.parse(readFileSync(join(ROOT, 'data', 'changing-world-cards.json'), 'utf8'));
 
 /**
- * The two from Kate's doc that the app does not run yet. Both need a
- * Changing World card that stays on the table and collects cards across
- * turns, which the engine has no idea about, so they are not in data/ where
- * the app would deal them and do nothing. A person at a table can simply
- * follow the rule, so a printed set should have all nine.
+ * The two from Kate's doc the app does not run yet. Both need a Changing
+ * World card that stays on the table and collects cards across turns, which
+ * the engine has no idea about, so they are not in data/ where the app would
+ * deal them and do nothing. A person at a table can just follow the rule.
  */
 const NOT_IN_THE_APP = [
   {
@@ -70,27 +74,39 @@ const NOT_IN_THE_APP = [
       + 'finish a project at once and take all the credit.',
   },
 ];
-const frame = readFileSync(join(ROOT, 'client', 'art', 'frame-world.webp')).toString('base64');
-const drawing = (id) => {
-  try {
-    return readFileSync(join(ROOT, 'client', 'art', 'cards', `${id}.svg`)).toString('base64');
-  } catch { return null; }
+
+/** Which deck each card is shuffled into, and so which back it is printed on. */
+const DECK_OF = {
+  'ai-boom': 'class',             // everyone gives up a class card
+  specialization: 'class',        // matching class cards are put on it
+  'ai-advances': 'class',         // what you learned last year just got automated
+  'phd-defense': 'research',      // research cards are put on it
+  'patent-acquired': 'research',  // somebody else filed it first
+  'trade-day': 'research',        // the career fair, where the work turns into a job
+  'greek-life': 'social',
+  'campus-festival': 'social',
+  covid: 'social',
 };
 
-const ALL = [...data.cards, ...NOT_IN_THE_APP];
+const DECK_NAME = { class: 'Class', research: 'Research', social: 'Social' };
 
-const chunk = (list, n) => list.reduce((out, item, i) => {
-  if (i % n === 0) out.push([]);
-  out[out.length - 1].push(item);
-  return out;
-}, []);
+const b64 = (p) => readFileSync(join(ROOT, p)).toString('base64');
+const frame = b64('client/art/frame-world.webp');
+const backs = Object.fromEntries(
+  Object.keys(DECK_NAME).map((d) => [d, b64(`client/art/back-${d}.webp`)]),
+);
+const drawing = (id) => {
+  try { return b64(`client/art/cards/${id}.svg`); } catch { return null; }
+};
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const card = (c) => {
+/** One card as a strip: face on the left, its back on the right, fold between. */
+const strip = (c) => {
   const art = drawing(c.id);
-  return `<div class="card">
-    <div class="face">
+  const deck = DECK_OF[c.id] ?? 'social';
+  return `<div class="strip">
+    <div class="half face">
       <div class="text">
         <p class="title">${esc(c.title)}</p>
         <p class="blurb">${esc(c.blurb)}</p>
@@ -98,8 +114,12 @@ const card = (c) => {
       ${art ? `<img class="art" src="data:image/svg+xml;base64,${art}" alt="">` : ''}
       <p class="rule">${esc(c.instruction)}</p>
     </div>
+    <div class="half back" style="--back: url('data:image/webp;base64,${backs[deck]}')"></div>
   </div>`;
 };
+
+const ALL = [...data.cards, ...NOT_IN_THE_APP];
+const byDeck = (deck) => ALL.filter((c) => (DECK_OF[c.id] ?? 'social') === deck);
 
 const page = `<!doctype html><meta charset="utf-8">
 <style>
@@ -111,105 +131,87 @@ const page = `<!doctype html><meta charset="utf-8">
                  Georgia, "Times New Roman", serif;
     color: #2b2320;
   }
-  /* Six to a page, in explicit pages. Letting the grid flow freely split a
-     card across the page break and left its cut line stranded at the foot
-     of the sheet. */
-  /* A fixed height, not just a break. Letting the page size itself left the
-     top edge of the next sheet's first card printed at the foot of this one,
-     a stray cut line pointing at nothing. 277mm is A4 less the 10mm margins. */
-  .page {
-    height: 277mm;
-    overflow: hidden;
-    break-after: page;
-    break-inside: avoid;
-    /* Two rows of 94mm leave 80mm over. Centred, that is even margin top and
-       bottom rather than the cards shoved to the top of the paper. */
+  .sheet { break-after: page; }
+  .sheet:last-of-type { break-after: auto; }
+  h2 { margin: 0 0 1mm; font-size: 4.4mm; font-weight: normal; }
+  .how { margin: 0 0 5mm; font-size: 2.9mm; color: #6f5d54; }
+  .strips { display: flex; flex-direction: column; gap: 5mm; align-items: flex-start; }
+
+  /* Cut round the outside, fold down the middle, glue. No duplex printing and
+     no hoping the two sides line up. */
+  .strip {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 4mm;
-  }
-  .page:last-of-type { break-after: auto; }
-  /* Two to a row, not three. Three 63mm cards with gaps between them come
-     to 197mm, and A4 less its margins is 190mm, so the outer column of
-     every row was being cut off at the paper's edge. Two rows of two leaves
-     room to get a blade in without touching the next card. */
-  .sheet {
-    display: grid;
-    grid-template-columns: repeat(2, ${CARD_W}mm);
-    gap: 6mm;
-    justify-content: center;
-  }
-  /* A hairline box so the cards can be cut apart. It prints, the frame's own
-     ragged watercolour edge does not reach it, and nothing of the card is
-     lost to the blade. */
-  .card {
-    width: ${CARD_W}mm;
+    width: ${CARD_W * 2}mm;
     height: ${CARD_H}mm;
     outline: 0.2mm dashed #c9c2b4;
-    outline-offset: 0.8mm;
-    display: grid;
-    place-items: center;
+    outline-offset: 1mm;
     break-inside: avoid;
-  }
-  .face {
     position: relative;
-    width: ${CARD_W}mm;
-    height: ${CARD_H}mm;
-    background: url("data:image/webp;base64,${frame}") center / 100% 100% no-repeat;
   }
+  .strip::after {
+    content: "";
+    position: absolute;
+    left: ${CARD_W}mm; top: 0; bottom: 0;
+    border-left: 0.2mm solid #b9b0a0;
+  }
+  .half { width: ${CARD_W}mm; height: ${CARD_H}mm; position: relative; }
+  .face { background: url("data:image/webp;base64,${frame}") center / 100% 100% no-repeat; }
+  .back { background: var(--back) center / 100% 100% no-repeat; }
+
   .text {
     position: absolute;
-    left: 11%; right: 11%; top: 13%;
+    left: 10%; right: 10%; top: 11%;
     text-align: center;
     display: grid;
-    gap: 1.1mm;
+    gap: 1mm;
   }
-  .title { margin: 0; font-size: 3.5mm; line-height: 1.16; text-wrap: balance; }
+  .title { margin: 0; font-size: 3.4mm; line-height: 1.15; text-wrap: balance; }
   .blurb {
-    margin: 0; font-size: 2.6mm; line-height: 1.22;
+    margin: 0; font-size: 2.5mm; line-height: 1.2;
     font-style: italic; color: #5a4a42; text-wrap: balance;
   }
   .art {
     position: absolute;
-    left: 50%;
-    top: 36%;
+    left: 50%; top: 36%;
     transform: translateX(-50%);
-    width: 52%;
+    width: 42%;
     height: auto;
   }
-  /* The instruction is what a player actually has to do, so it sits on its
-     own near the foot where the other decks keep their pigment circles. */
   .rule {
     position: absolute;
-    left: 12%; right: 12%; bottom: 11%;
+    left: 10%; right: 10%; bottom: 8%;
     margin: 0;
     text-align: center;
-    font-size: 2.7mm;
-    line-height: 1.26;
+    font-size: 2.6mm;
+    line-height: 1.25;
     text-wrap: balance;
   }
-  .note {
-    margin: 4mm 0 0;
-    font-size: 2.8mm;
-    color: #6f5d54;
-    text-align: center;
-  }
+  .note { margin: 5mm 0 0; font-size: 2.7mm; color: #6f5d54; }
 </style>
-${chunk(ALL, 4).map((group, i, all) => `<div class="page">
-  <div class="sheet">${group.map(card).join('')}</div>
-  <p class="note">3Q Changing World cards, sheet ${i + 1} of ${all.length}. Nine cards.
-     Cut on the dashed line. Print at 100%, no scaling to fit.<br>
-     Specialization and PhD Defense are played by hand: the digital version does not run them yet.</p>
-</div>`).join('')}`;
+${Object.keys(DECK_NAME).map((deck) => {
+  const cards = byDeck(deck);
+  if (cards.length === 0) return '';
+  return `<div class="sheet">
+    <h2>Shuffle these ${cards.length} into the <b>${DECK_NAME[deck]}</b> deck</h2>
+    <p class="how">Cut round the dashed line. Fold on the solid line down the middle, so the
+      ${DECK_NAME[deck]} back ends up behind the face, and glue. Print at 100%, no scaling to fit.</p>
+    <div class="strips">${cards.map(strip).join('')}</div>
+    ${cards.some((c) => NOT_IN_THE_APP.some((n) => n.id === c.id))
+      ? '<p class="note">Specialization and PhD Defense are played by hand: the digital version does not run them yet.</p>'
+      : ''}
+  </div>`;
+}).join('')}`;
 
 const browser = await chromium.launch();
 const tab = await browser.newPage();
 await tab.setContent(page, { waitUntil: 'networkidle' });
-await tab.waitForTimeout(600);
-const pdf = await tab.pdf({ format: 'A4', printBackground: true, margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' } });
+await tab.waitForTimeout(700);
+const pdf = await tab.pdf({
+  format: 'A4', printBackground: true,
+  margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' },
+});
 writeFileSync(OUT, pdf);
 await browser.close();
-console.log(`wrote ${ALL.length} Changing World cards to 3Q-world-cards.pdf`
+console.log(`wrote ${ALL.length} Changing World cards, front and back, to 3Q-world-cards.pdf`
   + ` at ${CARD_W}x${CARD_H}mm`
-  + ` (${data.cards.length} the app runs, ${NOT_IN_THE_APP.length} played by hand)`);
+  + ` (${Object.keys(DECK_NAME).map((d) => `${byDeck(d).length} ${d}`).join(', ')})`);
