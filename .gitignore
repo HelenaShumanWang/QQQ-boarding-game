@@ -63,11 +63,8 @@ coverage/
 /3Q-card-art.zip
 /card-art-sheet.png
 
-# A contact sheet of the existing artwork, rendered to look at. Generated.
-/kate-art.png
-/card-with-art.png
-/card-big-view.png
-/card-world-view.png
-/style-compare.png
-/all-cards-1.png
-/all-cards-2.png
+# Renders made at the repository root to look at while working: contact
+# sheets of the artwork, a card with its drawing on it, the comparison of
+# the watercolour techniques. All generated from what is committed, none of
+# it source. Anything you want to keep belongs in docs/.
+/*.png
