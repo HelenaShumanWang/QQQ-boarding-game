@@ -6,23 +6,21 @@ Xi Liu**, made for Stanford CS 498D. Art by Kate Morgan.
 This repo is the web app version. Four players, one device or four, pass-and-play
 round a table or online in a room with a four letter code. You draw from the
 Class, Research and Social decks, pour cards into the project beside you, and
-finish it together with the neighbour who shares it. Both of you take a gold
-star. First to three stars wins.
+finish it together with the neighbour who shares it. The star goes to whoever
+puts the last card in. First to three stars wins.
 
-## Please read this first
+## Where it is
 
-**This repo is private because it holds Kate's artwork**, cut out of her print
-sheet and committed in `client/art`. Keep it private.
+The website is live, built from this repo, at
+<https://helenashumanwang.github.io/QQQ-boarding-game/>. It is pass and play or
+a game against three bots: the online rooms need a server, so they are only in
+the version you run yourself.
 
-* Do not deploy this to Vercel, Netlify, GitHub Pages, Render, or any other
-  public host.
-* Do not copy `client/art` or `art-source` into a public repo, a public Slack,
-  or a shared drive that is open to the web.
-* The pages carry `noindex, nofollow`, but that is a polite request to search
-  engines and not a lock. The only real protection is not putting it online.
+That copy is built by `tools/build-site.js` and published from the `gh-pages`
+branch. "Publish the website" below is how to push a new one.
 
-Running it on your own laptop for the four of you is exactly what it is for.
-There is one way to let somebody far away join, and it is written up below.
+The art in `client/art` and the PDF in `art-source` are Kate's. Credit her
+wherever they travel.
 
 ## Screenshot
 
@@ -238,6 +236,23 @@ If Kate can export blank frames with no words printed on them straight out of
 Canva, those are better than anything this script can produce. See
 [docs/art.md](docs/art.md) for how to drop them in.
 
+## Publish the website
+
+Three steps, in this order. The date on the menu is written by hand rather than
+read from the clock at build time, because the build has to produce the same
+bytes tomorrow as it does today or the check in CI goes red for no reason.
+
+```sh
+node tools/stamp-build.js      # writes today onto the menu footer
+node tools/build-site.js       # builds site/, the whole website
+node tools/build-artifact.js   # rebuilds artifact/index.html, which CI checks
+```
+
+Commit what changed, then copy `site/` over a checkout of the `gh-pages` branch,
+keeping that branch's `.nojekyll` and `README.txt`, and push it. GitHub does the
+rest, and the new build is live a minute or so later. The date in the menu
+footer is how you tell which build you are looking at.
+
 ## What is in the repo
 
 ```
@@ -247,15 +262,18 @@ shared/engine/     the rules, as pure functions with no screen and no network
                    the browser, the server and the simulator all run this
 server/            the web server, the online rooms and the playtest log
 client/            the app itself, served as plain modules with no build step
-  art/             Kate's artwork, cut out of her print sheet. Keep private.
+  art/             Kate's artwork, cut out of her print sheet
 tools/
   simulate.js      the balance simulator
   smoke.js         starts the server and checks it answers
-  build-artifact.js  builds the page published privately on claude.ai
+  stamp-build.js   writes the build date onto the menu footer
+  build-site.js    builds site/, the website published on GitHub Pages
+  build-artifact.js  builds the page published on claude.ai
+  print/           the printable sheet of Changing World cards
   art/             the pipeline that turns Kate's PDF into client/art
 test/              the tests for the rules engine
 docs/              these documents
-art-source/        Kate's original print PDF. Keep private.
+art-source/        Kate's original print PDF
 playtest.db        the games you have played. Not committed.
 ```
 

@@ -158,6 +158,9 @@ p { margin: 0; }
    inside the team, which is the one sentence on the page that has to be
    read, and fading it took it under the contrast floor. */
 .credit { color: var(--ink-soft); }
+/* The date this copy of the page was built. Quiet, but there, so that
+   "is the website updated" has an answer you can read off the screen. */
+.build { color: var(--ink-soft); opacity: 0.75; font-size: 0.78rem; }
 
 /* ----------------------------------------------------------- sheet screens */
 
@@ -1266,6 +1269,9 @@ html, body, #app { height: 100%; }
     <footer class="menu-foot">
       <a href="/logs">Playtest log</a>
       <span class="credit">A board game about college life, made for Stanford CS 498D. The artwork is original.</span>
+      <!-- Written by tools/stamp-build.js, so you can tell at a glance which
+           build the page you are looking at came from. -->
+      <span class="build">Built 2 December 2026</span>
     </footer>
   </main>
 </template>

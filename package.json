@@ -12,6 +12,7 @@
     "dev": "node --watch server/index.js",
     "test": "node --test test/*.test.js",
     "simulate": "node tools/simulate.js",
+    "stamp": "node tools/stamp-build.js",
     "art": "python3 tools/art/build_art.py",
     "check": "tsc --noEmit -p jsconfig.json",
     "smoke": "node tools/smoke.js",

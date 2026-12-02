@@ -155,6 +155,9 @@ p { margin: 0; }
    inside the team, which is the one sentence on the page that has to be
    read, and fading it took it under the contrast floor. */
 .credit { color: var(--ink-soft); }
+/* The date this copy of the page was built. Quiet, but there, so that
+   "is the website updated" has an answer you can read off the screen. */
+.build { color: var(--ink-soft); opacity: 0.75; font-size: 0.78rem; }
 
 /* ----------------------------------------------------------- sheet screens */
 

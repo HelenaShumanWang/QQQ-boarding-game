@@ -129,6 +129,9 @@ function menu() {
   foot.append(el('span', 'credit',
     'A board game about college life, made for Stanford CS 498D. '
     + 'The artwork is original. Please keep this link and the art inside the team.'));
+  // Written by tools/stamp-build.js. This menu is built here rather than from
+  // the page's template, so the date has to be written here too.
+  foot.append(el('span', 'build', 'Built 2 December 2026'));
   screen.append(foot);
 
   root.replaceChildren(screen);
