@@ -201,13 +201,14 @@ experience cards: numbers, no rule text, nothing new for the engine to learn.
 | Watch the sunrise with your friends | Social | 0 | 1 | 3 |
 
 What they did to the game is in [docs/balance.md](balance.md), and it is not
-small: on Kate's own project numbers with reshuffling on, the share of games
-that reach three stars went from 45 per cent to 99 per cent, and EQ stopped
-being the thing projects were waiting on.
+small: with reshuffling on, the share of games that reach three stars went
+from 45 per cent to 99, and EQ stopped being the thing projects were waiting
+on. A point then came off every project number, which took it to 100 per cent
+in about ten rounds.
 
 They are not on Kate's sheet, so `npm run print` writes them, along with the
-Changing World cards, as `3Q-print-cards.pdf`: fronts and backs, at the same
-63.5 by 75.5mm as her cards, nine to a sheet.
+Changing World cards and all twelve project cards at their new numbers, as
+`3Q-print-cards.pdf`: fronts and backs, nine to a sheet.
 
 ## How the game ends
 
@@ -221,8 +222,10 @@ not two" gives the win to whoever placed the last card instead.
 
 If forty rounds go by and nobody has three stars, the app stops the game and
 records it as unfinished, with whoever has the most stars on top. This is not
-really a rule of the game. It is a safety net, and at Kate's numbers it fires a
-lot. That is what [docs/balance.md](balance.md) is about.
+really a rule of the game. It is a safety net, and it used to fire a lot. With
+the decks evened out and a point off every project number it now fires in no
+games out of two hundred. That is what [docs/balance.md](balance.md) is
+about.
 
 ## The settings you can change before a game starts
 
@@ -230,9 +233,9 @@ Both the pass-and-play setup screen and the online lobby show the same list.
 
 | Setting | What it does |
 | --- | --- |
-| **Kate's numbers** | The project cards exactly as written. The default. |
-| **Kate's numbers, balanced mix** | IQ exactly as Kate wrote it, EQ halved and FQ at 60 percent, so what projects ask for matches what the decks hand out. |
-| **Kate's numbers, easier EQ** | IQ and FQ as written, EQ halved. |
+| **Full year** | The project cards exactly as printed. The default. |
+| **Balanced** | IQ as printed, EQ halved and FQ at 60 percent, so what projects ask for matches what the decks hand out. |
+| **Easy on EQ** | IQ and FQ as printed, EQ halved. |
 | **Short game** | Every project costs 60 percent as much. |
 | **Stars needed to win** | Three by default. Anything from one to five. |
 | **Shuffle the discards back in** | On by default. With it off, a deck that runs out stays out. |
@@ -260,18 +263,19 @@ project, to the player who turns it in. Turning the setting off goes back to a
 star for each neighbour, which is what the rules doc started from, and then "one
 winner, not two" decides a win reached by two people at once.
 
-**What should projects cost?** Exactly what Kate wrote, as it turns out. Four
-size settings ship and the simulator plays hundreds of games at each, so you
-can argue from numbers. See [docs/balance.md](balance.md). Her numbers used to
-finish almost no games; with the nine new experience cards in the decks they
-finish 99 in 100, so the smaller settings are now a choice about how long an
-evening you want rather than a repair. Thirteen rounds at her numbers against
-nine at 80 per cent.
+**What should projects cost?** About three points less than they first did.
+Four size settings ship and the simulator plays hundreds of games at each, so
+you can argue from numbers. See [docs/balance.md](balance.md). The original
+numbers finished almost no games; the nine new experience cards took that to
+99 in 100 but left a thirteen round game, so one point came off every number
+on every card. A project now asks for 17.8 points on average instead of 20.8,
+every game finishes, and the median is ten rounds. The smaller settings are a
+choice about how long an evening you want rather than a repair.
 
 **Is EQ too hard to get?** It was, and it is not any more. The "easier EQ"
 setting is still there, but the six new Social cards did the job on the supply
 side instead. In the games that finish, the stat a project is still waiting on
-at the end is now FQ about 60 per cent of the time and EQ about 5. If anything
+at the end is now FQ about 61 per cent of the time and EQ about 4. If anything
 is too hard to get today it is FQ.
 
 **Is winning together too easy?** Not a live question while the star goes to
@@ -308,7 +312,7 @@ and what the projects asked for: 61 per cent IQ, 15 per cent EQ and 24 per cent
 FQ against projects wanting roughly a third of each. The nine new experience
 cards closed most of it without a fourth deck and without shrinking a single
 project. The decks now hand out 51 per cent IQ, 22 per cent EQ and 27 per cent
-FQ, and on Kate's own numbers with reshuffling on, 99 games in 100 reach three
-stars where 45 did before. IQ is still the one in surplus. If you want to close
+FQ, and with reshuffling on every game reaches three stars where 45 in 100 did
+before. IQ is still the one in surplus. If you want to close
 the rest of the gap, more EQ and FQ on the cards that already exist is the
 cheaper move, and a fourth deck is still the bigger one.

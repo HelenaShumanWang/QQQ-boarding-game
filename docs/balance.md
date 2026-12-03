@@ -1,13 +1,17 @@
 # Does 3Q finish?
 
-Short answer: now it does. At Kate's project numbers exactly as written, with
-the discard piles shuffled back in, 99 games in 100 reach three stars.
+Short answer: yes, every time, in about ten rounds. At the numbers printed on
+the project cards, with the discard piles shuffled back in, 200 games out of
+200 reach three stars.
 
-It did not use to. The first time this file was written the same setting
-finished 2 games in 100, and the reason was never that the game was too long.
-It was that the decks handed out one thing and the projects asked for another.
-Nine experience cards added to the Research and Social decks closed most of
-that gap, and this file is the before and after.
+It took two changes to get there, and this file is the before and after of
+both. The first time this file was written the same setting finished 2 games
+in 100, and the reason was never that the game was too long. It was that the
+decks handed out one thing and the projects asked for another. Nine
+experience cards added to the Research and Social decks closed most of that
+gap and took it to 99 in 100, in thirteen rounds. Thirteen rounds was still
+long for four people round a table, so one point then came off every number
+on every project card, which took it to ten.
 
 Everything in the first two sections is arithmetic on the data files.
 Everything in the tables is measured by playing the shipped rules with the bot
@@ -25,28 +29,34 @@ Add up every experience card in the game. Fifty four cards holding 137 points:
 | *before the nine new cards* | *63* | *15* | *25* | *103* |
 | *as a share, before* | *61%* | *15%* | *24%* | |
 
-Now add up what the twelve project cards ask for at Kate's numbers, and take
+Now add up what the twelve project cards ask for, as they are printed, and take
 the average of one project:
 
 | | IQ | EQ | FQ |
 | --- | --- | --- | --- |
-| **One project asks for, on average** | 7.8 | 5.3 | 7.7 |
-| **as a share** | 38% | 25% | 37% |
+| **One project asks for, on average** | 6.8 | 4.3 | 6.7 |
+| **as a share** | 38% | 24% | 38% |
+| *before a point came off every number* | *7.8* | *5.3* | *7.7* |
+
+Taking one point off each number is the whole of the second change. It leaves
+each card's shape alone, so a project that leaned on IQ still does, and it
+takes the average project from 20.8 points to 17.8.
 
 Divide the supply by what one project asks for, and you get how many projects'
 worth of each stat exist in the whole game:
 
 | | IQ | EQ | FQ |
 | --- | --- | --- | --- |
-| **Projects the deck can cover, now** | 8.9 | 5.7 | 4.8 |
-| *before the nine new cards* | *8.0* | *2.9* | *3.3* |
+| **Projects the deck can cover, now** | 10.3 | 7.0 | 5.5 |
+| *with the old project numbers* | *8.9* | *5.7* | *4.8* |
+| *and before the nine new cards too* | *8.0* | *2.9* | *3.3* |
 
 That is the whole fix. A player needs **three** finished projects to win and
 four players draw from the same three decks, so twelve finished projects is the
 most a game can want. There used to be enough EQ in the entire box for about
 three of them and enough FQ for about three, and the table ran dry long before
-anybody got near three stars. EQ is now up to nearly six projects' worth and FQ
-to nearly five, and games finish.
+anybody got near three stars. EQ is now up to seven projects' worth and FQ to
+five and a half, and games finish.
 
 The nine cards that did it are listed in
 [docs/rules.md](rules.md#the-cards-that-are-not-on-the-printed-sheet). They are
@@ -79,23 +89,24 @@ whoever put the last card in.
 
 | setting | reshuffle | ended | median rounds | median projects | last stat waited on (IQ/EQ/FQ) |
 | --- | --- | --- | --- | --- | --- |
-| **Kate's numbers** | **on** | **99%** | **13** | **6** | 34% / 5% / 61% |
-| all at 80% | on | 100% | 9 | 6 | 37% / 6% / 57% |
-| all at 70% | on | 100% | 8 | 6 | 37% / 7% / 56% |
-| all at 60% (the short game) | on | 100% | 6.5 | 7 | 37% / 12% / 51% |
-| all at 50% | on | 100% | 6 | 7 | 38% / 7% / 56% |
-| EQ halved only | on | 100% | 12 | 6 | 23% / 0% / 77% |
-| EQ halved and FQ at 60% | on | 100% | 9 | 6 | 64% / 4% / 32% |
-| EQ at 35% and FQ at 40% | on | 100% | 9 | 7 | 79% / 3% / 18% |
-| Kate's numbers | off | 3% | 8 | 3 | 26% / 10% / 64% |
-| all at 60% (the short game) | off | 36% | 6 | 5 | 38% / 13% / 50% |
+| **as printed** | **on** | **100%** | **10** | **6** | 35% / 4% / 61% |
+| all at 80% | on | 100% | 8 | 6 | 34% / 5% / 61% |
+| all at 70% | on | 100% | 7 | 6 | 37% / 10% / 53% |
+| all at 60% (the short game) | on | 100% | 6 | 7 | 32% / 8% / 60% |
+| all at 50% | on | 100% | 5 | 7 | 35% / 13% / 53% |
+| EQ halved only | on | 100% | 10 | 6 | 26% / 1% / 74% |
+| EQ halved and FQ at 60% | on | 100% | 8 | 6 | 60% / 5% / 34% |
+| EQ at 35% and FQ at 40% | on | 100% | 7 | 6 | 80% / 6% / 14% |
+| as printed | off | 7% | 8 | 3.5 | 36% / 7% / 57% |
+| all at 60% (the short game) | off | 50% | 6 | 6 | 29% / 11% / 61% |
 
 That is the output of `node tools/simulate.js --games 200`, which prints
 exactly these rows.
 
-For comparison, the same sweep before the nine cards existed: Kate's numbers
-with the reshuffle on ended 45% of the time, 80% ended 85%, 70% ended 97%, and
-Kate's numbers with the reshuffle off ended 0%.
+For comparison, the same sweep at the old project numbers: the printed row
+with the reshuffle on ended 99% of the time in 13 rounds, and 3% with the
+reshuffle off. And before the nine experience cards existed as well: 45% with
+the reshuffle on, 0% without it.
 
 How to read the columns:
 
@@ -128,36 +139,36 @@ same sweep on the same data gives the same table every time.
 Everything above is measurement. Everything here is our reading of it, and you
 should feel free to disagree.
 
-**Play Kate's numbers.** This is the headline, and it is new. Her project costs
-as she wrote them now finish 99 games in 100 with the reshuffle on. Nothing has
-to be scaled down, and "Kate's numbers, balanced mix" is no longer a fix for a
-broken game but a choice about length. Thirteen rounds against nine is a real
-difference across a table of four people with somewhere to be, so if the
-session is short, 80% is the setting to reach for. If it is not, play the game
-as designed.
+**Play the numbers on the cards.** Every setting below the top row is now a
+choice about length rather than a repair. The printed numbers finish every
+game in about ten rounds, which is an evening's play for four people and no
+longer the marathon thirteen rounds was. If the table has somewhere to be, 80%
+takes it to eight, and the short game to six.
 
-**The fix came from the supply side, which is what the numbers always said.**
-The old version of this file ended by saying the better fix was EQ and FQ on
-the experience cards rather than smaller projects, and that it was a design job
-rather than a software one. That is what happened. Nine cards, worth 7 IQ, 15
-EQ and 12 FQ between them, moved Kate's numbers from 45% to 99%. It is worth
-remembering how cheap that was next to rewriting the project deck.
+**Both fixes came from opposite ends, and the order mattered.** The nine
+experience cards fixed the supply: they are worth 7 IQ, 15 EQ and 12 FQ
+between them and they moved the printed row from 45% to 99%. That made the
+game finishable. Taking a point off every project number then fixed the
+length, 13 rounds to 10. Doing the second without the first would have been
+the wrong move: it would have papered over a deck that could not pay for the
+projects at any price.
 
 **FQ is the bottleneck now, not EQ.** In the games that finish, the stat a
-project was still waiting on at the end is FQ about 60% of the time and EQ
-about 5%. The rules doc's original hunch that EQ was the whole problem is now
+project was still waiting on at the end is FQ about 61% of the time and EQ
+about 4%. Taking a point off every number did not change that, because it
+took the point off every stat equally. The rules doc's original hunch that EQ was the whole problem is now
 not just half right, it is over. If anybody wants the game a little faster
 without touching the project cards, FQ on the experience cards is the lever,
 and the Class deck is where it is thinnest: eighteen cards carrying 7 FQ
 between them.
 
 **The fourth deck is probably unnecessary.** It was worth asking when EQ and FQ
-covered three projects each. They now cover nearly six and nearly five, and the
-game finishes. A fourth deck is still the bigger, more interesting design move,
-but it is no longer a repair.
+covered three projects each. They now cover seven and five and a half, and the
+game finishes every time. A fourth deck is still the bigger, more interesting
+design move, but it is no longer a repair.
 
-**Do not turn the reshuffle off.** 3% is 3%. The game as written needs the
-discards to come back.
+**Do not turn the reshuffle off.** 7% is 7%. Cheaper projects helped it a
+little and nowhere near enough; the game needs the discards to come back.
 
 ## Running it again
 
