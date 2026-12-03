@@ -267,10 +267,12 @@ come out at, measured off page 4 of her file. The type is measured off her
 cards too: titles at 4.95mm and the IQ, EQ and FQ at 4.8mm on one line, which
 comes out the same height on the page as her own printing. A title too long
 for that size is stepped down until it fits, by the browser that is laying it
-out, and the tool says which cards that happened to. Winner's Dilemma, whose
-rule is a paragraph read out to the table, goes the other way: it drops its
-drawing and the same pass grows the rule to fill the face, up to 3.4mm, just
-under the card's own title.
+out, and the tool says which cards that happened to. A Changing World card's rule goes the
+other way: it gets a box under a small drawing and the same pass grows the
+type to fill it, up to 3.4mm, just under the card's own title. That is the
+size the team's first printed Changing World cards were set at. Winner's
+Dilemma, whose rule is a paragraph read out to the table, drops its drawing
+altogether and takes the whole face below the blurb.
 
 Every sheet of fronts is followed by its sheet of backs, so:
 

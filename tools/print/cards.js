@@ -186,11 +186,20 @@ function worldFace(card) {
   // words are the point: it is read out to the table. So the drawing goes,
   // the rule gets the whole face below the blurb, and the fitting pass in
   // the browser sets it as large as that space will take.
+  //
+  // The others keep their drawing, but a small one. These cards are read at
+  // arm's length across a table and the earlier layout gave the drawing two
+  // fifths of the card and left the rule in type a third smaller than the
+  // Changing World cards the team printed first. The drawing is decoration;
+  // the rule is the card. So the drawing comes down to about a quarter of
+  // the width and the rule gets a box of its own underneath, which the same
+  // fitting pass fills.
   const wordy = n > 280;
-  const z = wordy ? { rule: RULE_START_MM, line: 1.3, bottom: 6, art: 0, artTop: 0 }
-    : n > 160 ? { rule: 2.35, line: 1.25, bottom: 6, art: 32, artTop: 36 }
-      : { rule: 2.6, line: 1.25, bottom: 8, art: 40, artTop: 38 };
-  const vars = `--rule:${z.rule}mm; --line:${z.line}; --rule-bottom:${z.bottom}%;`
+  const z = wordy ? { line: 1.3, top: 29, bottom: 6, art: 0, artTop: 0 }
+    : n > 160 ? { line: 1.25, top: 52, bottom: 6, art: 22, artTop: 30 }
+      : { line: 1.25, top: 56, bottom: 7, art: 26, artTop: 31 };
+  const vars = `--rule:${RULE_START_MM}mm; --line:${z.line};`
+    + ` --rule-top:${z.top}%; --rule-bottom:${z.bottom}%;`
     + ` --art-w:${z.art}%; --art-top:${z.artTop}%`;
   return `<div class="face world${wordy ? ' wordy' : ''}" style="${vars};
       --frame:url('data:image/webp;base64,${frames.world}')">
@@ -361,17 +370,16 @@ const page = `<!doctype html><meta charset="utf-8">
     font-size: 2.5mm; line-height: 1.2;
     font-style: italic; color: #5a4a42; text-wrap: balance;
   }
+  /* Every rule gets a box rather than a line anchored to the bottom edge, so
+     the fitting pass has something to fill and the type comes out as large
+     as the card can carry instead of as small as the first guess was. */
   .world .rule {
-    position: absolute; left: 9%; right: 9%; bottom: var(--rule-bottom, 8%);
+    position: absolute; left: 9%; right: 9%;
+    top: var(--rule-top, 56%); bottom: var(--rule-bottom, 7%);
     margin: 0; text-align: center;
+    display: flex; align-items: center; justify-content: center;
     font-size: var(--rule, 2.6mm); line-height: var(--line, 1.25);
     text-wrap: pretty;
-  }
-  /* A card whose rule is a paragraph gets a box to fill instead of a block
-     anchored to the bottom, so the fitting pass has something to fit it to. */
-  .world.wordy .rule {
-    top: 29%;
-    display: flex; align-items: center; justify-content: center;
   }
   /* Measured by the fitting pass. A block, not an inline run, because an
      inline box reports the height of its font rather than of its lines, and
@@ -451,7 +459,7 @@ const fitted = await tab.evaluate(({ start, floor, ruleStart, ruleMax, ruleFloor
   // no longer fit the box, then step back to the last size that did. Growing
   // first is the half that was missing: without it the card was set at
   // whatever the guess happened to be and the rest of the face stayed empty.
-  for (const rule of document.querySelectorAll('.world.wordy .rule')) {
+  for (const rule of document.querySelectorAll('.world .rule')) {
     const text = rule.firstElementChild;
     const fits = () => text.offsetHeight <= rule.clientHeight + 1;
     let size = ruleStart;
