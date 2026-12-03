@@ -203,8 +203,8 @@ experience cards: numbers, no rule text, nothing new for the engine to learn.
 What they did to the game is in [docs/balance.md](balance.md), and it is not
 small: with reshuffling on, the share of games that reach three stars went
 from 45 per cent to 99, and EQ stopped being the thing projects were waiting
-on. A point then came off every project number, which took it to 100 per cent
-in about ten rounds.
+on. Two points then came off every project number, which took it to 100 per
+cent in about nine rounds.
 
 They are not on Kate's sheet, so `npm run print` writes them, along with the
 Changing World cards and all twelve project cards at their new numbers, as
@@ -263,19 +263,20 @@ project, to the player who turns it in. Turning the setting off goes back to a
 star for each neighbour, which is what the rules doc started from, and then "one
 winner, not two" decides a win reached by two people at once.
 
-**What should projects cost?** About three points less than they first did.
+**What should projects cost?** About six points less than they first did.
 Four size settings ship and the simulator plays hundreds of games at each, so
 you can argue from numbers. See [docs/balance.md](balance.md). The original
 numbers finished almost no games; the nine new experience cards took that to
-99 in 100 but left a thirteen round game, so one point came off every number
-on every card. A project now asks for 17.8 points on average instead of 20.8,
-every game finishes, and the median is ten rounds. The smaller settings are a
+99 in 100 but left a thirteen round game, so two points came off every number
+on every card, a point at a time. A project now asks for 14.8 points on
+average instead of 20.8, the smallest number on any card is two, every game
+finishes, and the median is nine rounds. The smaller settings are a
 choice about how long an evening you want rather than a repair.
 
 **Is EQ too hard to get?** It was, and it is not any more. The "easier EQ"
 setting is still there, but the six new Social cards did the job on the supply
 side instead. In the games that finish, the stat a project is still waiting on
-at the end is now FQ about 61 per cent of the time and EQ about 4. If anything
+at the end is now FQ about 64 per cent of the time and EQ about 3. If anything
 is too hard to get today it is FQ.
 
 **Is winning together too easy?** Not a live question while the star goes to
