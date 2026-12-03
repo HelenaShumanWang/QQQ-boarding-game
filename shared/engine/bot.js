@@ -129,9 +129,19 @@ function nearbyNeed(state, seat) {
   return need;
 }
 
+/**
+ * The cards in hand that can be played into a project. A Changing World card
+ * somebody is holding, which today means Winner's Dilemma, is not one of
+ * them: it is worth nothing, it cannot be traded and the bot never plays it.
+ * Leaving it in would feed NaN into every sum below.
+ */
+function playableHand(state, seat, data) {
+  return state.players[seat].hand.filter((id) => data.cardById[id]);
+}
+
 function handTotal(state, seat, data) {
   const total = { iq: 0, eq: 0, fq: 0 };
-  for (const id of state.players[seat].hand) {
+  for (const id of playableHand(state, seat, data)) {
     const card = data.cardById[id];
     for (const stat of STATS) total[stat] += card[stat];
   }
@@ -202,7 +212,7 @@ function pickWork(state, seat, data, patience) {
   const grab = standingWin(state, seat, data);
   if (grab) return { type: 'placeOnStanding', seat, standing: grab.standing, cardIds: grab.cardIds };
 
-  const hand = state.players[seat].hand;
+  const hand = playableHand(state, seat, data);
   const chosen = state.turn.committedSlot;
   if (chosen === -1) return { type: 'endTurn', seat };   // already finished one
   const reachable = slotsForSeat(seat, state.players.length)
@@ -370,12 +380,14 @@ function botChoice(state, seat, data, pending, legal) {
   }
 
   if (pending.kind === 'tradeAcross') {
+    // Career Fair is not a choice any more: everybody who holds a card they
+    // can give, gives one. So the bot picks the card it will miss least
+    // rather than deciding whether to take part.
     const need = nearbyNeed(state, seat);
-    if (hand.length <= 1) return { type: 'worldChoice', seat, cardId: null };
-    const sorted = hand.slice().sort((a, b) => worth(data.cardById[a], need) - worth(data.cardById[b], need));
-    const spare = data.cardById[sorted[0]];
-    // Only trade away something that is doing nothing here anyway.
-    return { type: 'worldChoice', seat, cardId: worth(spare, need) === 0 ? sorted[0] : null };
+    const canGo = playableHand(state, seat, data);
+    if (canGo.length === 0) return { type: 'worldChoice', seat, cardId: null };
+    const sorted = canGo.slice().sort((a, b) => worth(data.cardById[a], need) - worth(data.cardById[b], need));
+    return { type: 'worldChoice', seat, cardId: sorted[0] };
   }
 
   return legal[0];

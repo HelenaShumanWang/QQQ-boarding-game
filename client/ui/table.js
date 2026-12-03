@@ -430,6 +430,25 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     let newestNode = null;
     const mine = reachableSlots().map((i) => view.slots[i]).filter((s) => s?.projectId);
     for (const id of me.hand) {
+      // Winner's Dilemma sits in a hand like a card and behaves like nothing
+      // else in the game: it goes into no project, it cannot be dragged, and
+      // tapping it asks the one question it exists to ask.
+      const held = data.changingWorldById[id];
+      if (held) {
+        const node = worldCard(data, id);
+        node.classList.add('held-world');
+        node.tabIndex = 0;
+        node.addEventListener('click', () => offerTheWin(id));
+        node.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            offerTheWin(id);
+          }
+        });
+        el.hand.append(node);
+        if (id === newest) newestNode = node;
+        continue;
+      }
       const node = experienceCard(data, id);
       if (picked.has(id)) node.classList.add('picked');
       const card = data.cardById[id];
@@ -683,8 +702,25 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
   /* ---------------------------------------------------------- animations */
 
   function flash(event) {
-    if (event.type === 'cardDrawn') return flyFromDeck(event);
-    if (event.type === 'committed') return pulseSlot(event.slot);
+    if (event.type === 'cardDrawn') {
+      flyFromDeck(event);
+      // A card sailing off a deck says somebody drew. It does not say who,
+      // or from which deck, and three bots doing it in a row is the part of
+      // the game players said they could not follow. Say it in words.
+      if (event.seat !== showing && event.deck) {
+        banner(`${view.players[event.seat].name} drew a ${DECK_LABEL[event.deck]} card.`, 1900);
+      }
+      return undefined;
+    }
+    if (event.type === 'committed') {
+      pulseSlot(event.slot);
+      if (event.seat !== showing) {
+        const project = data.projectById[event.projectId]?.title ?? 'a project';
+        const n = event.cardIds.length;
+        banner(`${view.players[event.seat].name} put ${n} card${n === 1 ? '' : 's'} into ${project}.`, 1900);
+      }
+      return undefined;
+    }
     if (event.type === 'projectFinished') return celebrate(event);
     if (event.type === 'worldDrawn') {
       // A card that asks something shows itself inside the question it
@@ -894,15 +930,24 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
 
     if (pending.kind === 'tradeAcross') {
       if (!pending.waiting.includes(showing)) {
-        return waitModal('Waiting for everyone else to decide what to offer.', world);
+        return waitModal('Waiting for everyone else to pick a card.', world);
       }
       const across = view.players[(showing + 2) % view.players.length];
+      // Nobody may sit Career Fair out. The only player who gets a way past
+      // this is one with nothing they can hand over, which takes an empty
+      // hand or a hand holding only a card that cannot leave it.
+      const canGo = view.players[showing].hand.filter((id) => !data.changingWorldById[id]);
+      if (canGo.length === 0) {
+        return waitModal(`You have nothing you can hand over, so you and ${across.name} do not trade.`, world, {
+          label: 'Go on',
+          onPick: () => send({ type: 'worldChoice', seat: showing, cardId: null }),
+        });
+      }
       return chooseCard({
-        title: data.changingWorldById[world]?.title ?? 'Trade Day',
-        body: `You may offer one card to ${across.name}, across the table. If you both offer, you swap.`,
+        title: data.changingWorldById[world]?.title ?? 'Career Fair',
+        body: `Hand one card to ${across.name}, across the table, and take one back. Everybody trades.`,
         world,
-        cards: view.players[showing].hand,
-        extra: { label: 'Keep my cards', onPick: () => send({ type: 'worldChoice', seat: showing, cardId: null }) },
+        cards: canGo,
         onPick: (cardId) => send({ type: 'worldChoice', seat: showing, cardId }),
       });
     }
@@ -937,12 +982,22 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     el.modal.replaceChildren();
   }
 
-  function waitModal(text, world) {
+  function waitModal(text, world, only) {
     const box = modalShell();
     if (world) box.append(worldWrap(world));
     const p = document.createElement('p');
     p.textContent = text;
     box.append(p);
+    // A wait with one button on it: used where the game is not asking the
+    // player anything but still needs them to say they have read it.
+    if (only) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const go = button(only.label, only.onPick);
+      go.className = 'primary';
+      row.append(go);
+      box.append(row);
+    }
   }
 
   function worldWrap(worldId) {
@@ -957,7 +1012,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     return wrap;
   }
 
-  function chooseCard({ title, body, cards, onPick, extra, world }) {
+  function chooseCard({ title, body, cards, onPick, world }) {
     const box = modalShell();
     const p = document.createElement('p');
     p.className = 'sheet-note';
@@ -977,12 +1032,6 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       const h = document.createElement('h2');
       h.textContent = title;
       box.append(h, p, row);
-    }
-    if (extra) {
-      const foot = document.createElement('div');
-      foot.className = 'row';
-      foot.append(button(extra.label, () => { closeModal(); extra.onPick(); }));
-      box.append(foot);
     }
   }
 
@@ -1036,7 +1085,12 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     const champs = Array.isArray(view.winner) ? view.winner : view.winner === null ? [] : [view.winner];
     const names = (seats) => seats.map((s) => view.players[s].name).join(' and ');
     const h = document.createElement('h2');
-    if (champs.length === 1) h.textContent = `${names(champs)} wins`;
+    // A seat can be called You, and "You wins" is not English. The engine has
+    // the same rule for its log lines.
+    const winVerb = champs.length === 1 && String(view.players[champs[0]].name).trim().toLowerCase() !== 'you'
+      ? 'wins'
+      : 'win';
+    if (champs.length === 1) h.textContent = `${names(champs)} ${winVerb}`;
     else if (champs.length > 1) h.textContent = `${names(champs)} win together`;
     else if (view.ranOut && view.leaders?.length) {
       h.textContent = `Nobody reached ${view.rules.starsToWin} stars`;
@@ -1058,6 +1112,18 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
       line.textContent = `${p.name}: ${p.stars} star${p.stars === 1 ? '' : 's'}`;
       table.append(line);
     }
+    // A game won with Winner's Dilemma did not end on stars, and the screen
+    // should not let that pass as an ordinary win. The card's own words are
+    // the honest summary of it.
+    const wonWith = view.wonWith ? data.changingWorldById[view.wonWith] : null;
+    const how = document.createElement('p');
+    if (wonWith) {
+      how.className = 'sheet-note won-with';
+      how.textContent = `${names(champs)} played ${wonWith.title}. The game ended there: `
+        + `${champs.length === 1 && champs[0] === showing ? 'you' : 'they'} won by using AI, `
+        + 'not by skill or strategy.';
+    }
+
     const summary = document.createElement('p');
     summary.className = 'sheet-note';
     const count = `${view.finished.length} project${view.finished.length === 1 ? '' : 's'} finished in ${view.round} round${view.round === 1 ? '' : 's'}.`;
@@ -1072,7 +1138,7 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     const again = button('Back to the menu', onLeave);
     again.className = 'primary';
     row.append(again);
-    box.append(h, stars, summary, table, row);
+    box.append(h, stars, ...(wonWith ? [how] : []), summary, table, row);
   }
 
   /** One project, big enough to read, for a project you cannot play into. */
@@ -1090,6 +1156,38 @@ export function createTable({ root, data, onAction, onLeave, passAndPlay }) {
     close.className = 'primary';
     row.append(close);
     box.append(wrap, row);
+  }
+
+  /**
+   * Winner's Dilemma, tapped. The card is read out in full, because the card
+   * says to read it out, and because nobody should end a game by mistake.
+   * Nothing here nudges either way: that is the whole point of the card.
+   */
+  function offerTheWin(cardId) {
+    const card = data.changingWorldById[cardId];
+    if (!card) return;
+    const box = modalShell();
+    modalOwner = 'panel';
+    box.append(worldWrap(cardId));
+    const mine = view.turn.seat === showing && !view.over;
+    const p = document.createElement('p');
+    p.className = 'sheet-note';
+    p.textContent = mine
+      ? 'Play it and the game stops here, with you as the winner. Keep it and nobody at the table ever knows you had it.'
+      : 'You can play it on your own turn. Until then it stays in your hand and nobody else can see it.';
+    box.append(p);
+    const row = document.createElement('div');
+    row.className = 'row';
+    if (mine) {
+      const yes = button('Play it and win', () => {
+        closeModal();
+        send({ type: 'playWinningCard', seat: showing, cardId });
+      });
+      yes.className = 'primary';
+      row.append(yes);
+    }
+    row.append(button(mine ? 'Not now' : 'Close', closeModal));
+    box.append(row);
   }
 
   function showHelp() {
