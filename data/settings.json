@@ -11,7 +11,7 @@
     "kate": {
       "label": "Full year",
       "scale": 1.0,
-      "blurb": "The projects exactly as first designed, and now the way to play. Since the decks were evened out at eighteen cards each, ninety nine games in a hundred reach three stars. The longest game by a distance, at about thirteen rounds."
+      "blurb": "The projects at their new size, and the way the game is meant to be played. Three stars in about nine rounds, and in two hundred test games not one table failed to get there. The longest of the four settings, and the one the cards are balanced for."
     },
     "balanced": {
       "label": "Balanced",
@@ -20,7 +20,7 @@
         "eq": 0.5,
         "fq": 0.6
       },
-      "blurb": "The same big projects, asking for less EQ and FQ. Not a repair any more, just a shorter evening: about nine rounds instead of thirteen. A good first game if the table has somewhere to be."
+      "blurb": "The same projects, asking for less EQ and FQ. Not a repair any more, just a shorter evening: about six rounds instead of nine. A good first game if the table has somewhere to be."
     },
     "easier-eq": {
       "label": "Easy on EQ",
@@ -34,7 +34,7 @@
     "short": {
       "label": "Short game",
       "scale": 0.6,
-      "blurb": "Everything at sixty percent. About six rounds."
+      "blurb": "Everything at sixty percent. About five rounds, the quickest way to see a whole game."
     }
   },
   "defaultProjectSize": "kate",
