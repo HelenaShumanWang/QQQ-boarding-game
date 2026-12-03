@@ -42,7 +42,7 @@
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
@@ -53,7 +53,20 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const OUT = join(ROOT, '3Q-print-cards.pdf');
+
+/**
+ * What to print.
+ *
+ *   node tools/print/cards.js          everything that is not on Kate's sheet
+ *   node tools/print/cards.js --new    only the cards written most recently:
+ *                                      the nine experience cards and
+ *                                      Winner's Dilemma
+ *
+ * The second one is for a table that already has the Changing World cards
+ * printed and only needs what came after them.
+ */
+const ONLY_NEW = process.argv.includes('--new');
+const OUT = join(ROOT, ONLY_NEW ? '3Q-new-cards.pdf' : '3Q-print-cards.pdf');
 
 /* Kate's grid, measured off page 4 of her file at 72dpi: nine cards of
    63.5 by 75.5mm, three across and three down, butted together so one cut
@@ -71,6 +84,15 @@ const GRID_H = CARD_H * ROWS;
 const LEFT = (PAGE_W - GRID_W) / 2;
 const TOP = 40;                       // leaves a band at the top for the heading
 const TICK = 3.5;                     // length of the crop marks
+
+/* Type sizes measured off Kate's own printed cards on page 4 of her file, by
+   rendering them and comparing the height of a line of her text against the
+   height of a line of this, rather than by reading a number off a design.
+   These cards sit in the same deck as hers, so the words have to be the same
+   size or the new ones read as a different set. */
+const TITLE_MM = 4.95;
+const PIP_MM = 4.8;
+const TITLE_FLOOR_MM = 2.9;           // how small a very long title may go
 
 const DECK_NAME = { class: 'Class', research: 'Research', social: 'Social' };
 
@@ -111,6 +133,21 @@ const newExperienceCards = Object.keys(DECK_NAME).flatMap((deck) =>
   experience.decks[deck].cards.slice(PRINTED_BY_KATE[deck]).map((card) => ({ ...card, deck })));
 
 /**
+ * The sections, in the order they are printed. Each one is a run of cards
+ * that gets its own fronts sheet and backs sheet, so a section never shares
+ * a sheet with another and you can print one of them on its own.
+ */
+const SECTIONS = ONLY_NEW
+  ? [[
+    [...newExperienceCards, ...world.cards.filter((card) => card.effect?.kind === 'keepToWin')],
+    'The cards added after the printed set',
+  ]]
+  : [
+    [world.cards, 'Changing World cards'],
+    [newExperienceCards, 'The nine experience cards added after the printed set'],
+  ];
+
+/**
  * One Changing World card's face. Its deck is in the data, because the
  * printed back and the deck the game deals it into have to agree and two
  * copies of that fact would not stay in step.
@@ -124,16 +161,22 @@ function worldFace(card) {
   // One size cannot hold both, so a long rule gets smaller type and a smaller
   // drawing to make room. The thresholds leave every other card as it was.
   const n = card.instruction.length;
-  const z = n > 280 ? { rule: 2.05, line: 1.3, bottom: 5, art: 24, artTop: 34 }
+  // Past a certain length there is no room for both, and on this card the
+  // words are the point: it is read out to the table. So the drawing goes,
+  // the rule gets the whole face below the blurb, and the fitting pass in
+  // the browser sets it as large as that space will take.
+  const wordy = n > 280;
+  const z = wordy ? { rule: 2.6, line: 1.3, bottom: 6, art: 0, artTop: 0 }
     : n > 160 ? { rule: 2.35, line: 1.25, bottom: 6, art: 32, artTop: 36 }
       : { rule: 2.6, line: 1.25, bottom: 8, art: 40, artTop: 38 };
   const vars = `--rule:${z.rule}mm; --line:${z.line}; --rule-bottom:${z.bottom}%;`
     + ` --art-w:${z.art}%; --art-top:${z.artTop}%`;
-  return `<div class="face world" style="${vars}; --frame:url('data:image/webp;base64,${frames.world}')">
+  return `<div class="face world${wordy ? ' wordy' : ''}" style="${vars};
+      --frame:url('data:image/webp;base64,${frames.world}')">
     <p class="kind">Changing World card</p>
     <p class="title">${esc(card.title)}</p>
     <p class="blurb">${esc(card.blurb)}</p>
-    ${art ? `<img class="art" src="data:image/svg+xml;base64,${art}" alt="">` : ''}
+    ${art && !wordy ? `<img class="art" src="data:image/svg+xml;base64,${art}" alt="">` : ''}
     <p class="rule">${esc(card.instruction)}</p>
   </div>`;
 }
@@ -147,22 +190,26 @@ function worldFace(card) {
 function experienceFace(card) {
   const art = drawing((manifest.drawings ?? {})[card.id]);
   const pips = (manifest.frames[card.deck]?.pips ?? []);
+  // The number and its label sit on one line inside the circle, "2EQ", which
+  // is how Kate printed them. Stacking the label under the number read as a
+  // different card at arm's length.
   const numbers = ['iq', 'eq', 'fq'].map((stat, i) => {
     const place = pips[i];
     if (!place) return '';
     return `<span class="pip" style="left:${(place.x * 100).toFixed(2)}%;
-      top:${(place.y * 100).toFixed(2)}%; --r:${(place.r * CARD_W * 2).toFixed(2)}mm">
-      <b>${card[stat]}</b><em>${stat.toUpperCase()}</em></span>`;
+      top:${(place.y * 100).toFixed(2)}%; --r:${(place.r * CARD_W * 2).toFixed(2)}mm">${
+      card[stat]}${stat.toUpperCase()}</span>`;
   }).join('');
-  // A long title needs smaller type or it runs into the drawing. Kate's own
-  // longest card is a whole sentence, so this is the normal case, not a
-  // special one.
-  const size = card.title.length > 40 ? 2.5 : card.title.length > 24 ? 2.9 : 3.3;
-  return `<div class="face exp" style="--title:${size}mm;
+  // The title band stops above the drawing, and the drawing stops above the
+  // painted circles. Nothing here depends on how long the title is: the
+  // fitting pass in the browser shrinks the type on the cards that need it
+  // and leaves the rest at Kate's size.
+  const top = pips.length ? Math.min(...pips.map((pip) => pip.y - pip.r)) : 0.62;
+  return `<div class="face exp" style="--pip-floor:${(top * 100).toFixed(1)}%;
       --frame:url('data:image/webp;base64,${frames[card.deck]}')">
     <p class="title">${esc(card.title)}</p>
     ${card.note ? `<p class="note">${esc(card.note)}</p>` : ''}
-    ${art ? `<img class="art exp-art" src="data:image/svg+xml;base64,${art}" alt="">` : ''}
+    ${art && !card.note ? `<img class="art exp-art" src="data:image/svg+xml;base64,${art}" alt="">` : ''}
     <span class="pips">${numbers}</span>
   </div>`;
 }
@@ -299,27 +346,38 @@ const page = `<!doctype html><meta charset="utf-8">
     font-size: var(--rule, 2.6mm); line-height: var(--line, 1.25);
     text-wrap: pretty;
   }
+  /* A card whose rule is a paragraph gets a box to fill instead of a block
+     anchored to the bottom, so the fitting pass has something to fit it to. */
+  .world.wordy .rule {
+    top: 29%;
+    display: flex; align-items: center; justify-content: center;
+  }
 
-  /* ---- an experience face ---- */
+  /* ---- an experience face ----
+     Measured off page 4 of Kate's own file: her titles set at about 4.7mm and
+     her IQ, EQ and FQ at about 4.6mm on one line. These cards get shuffled in
+     with hers, so they are set to the same sizes and only shrink where a long
+     title will not otherwise fit. */
   .exp .title {
-    position: absolute; left: 9%; right: 9%; top: 9%;
+    position: absolute; left: 9%; right: 9%; top: 11%;
+    height: 27%;
     margin: 0; text-align: center;
-    font-size: var(--title, 3.3mm); line-height: 1.18; text-wrap: balance;
+    display: flex; align-items: center; justify-content: center;
+    font-size: var(--title, ${TITLE_MM}mm); line-height: 1.2; text-wrap: balance;
   }
   .exp .note {
-    position: absolute; left: 12%; right: 12%; top: 33%;
+    position: absolute; left: 12%; right: 12%; top: 39.5%;
     margin: 0; text-align: center;
-    font-size: 2.3mm; line-height: 1.2; font-style: italic; color: #5a4a42;
+    font-size: 2.6mm; line-height: 1.2; font-style: italic; color: #5a4a42;
   }
   .pip {
     position: absolute;
     transform: translate(-50%, -50%);
     width: var(--r); height: var(--r);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    display: flex; align-items: center; justify-content: center;
     line-height: 1;
+    font-size: var(--pip-size, ${PIP_MM}mm);
   }
-  .pip b { font-weight: 600; font-size: 3.6mm; }
-  .pip em { font-style: normal; font-size: 2.2mm; opacity: 0.78; }
 
   /* The drawing sits above the painted circles on an experience card, and in
      the open middle on a Changing World card. */
@@ -330,21 +388,65 @@ const page = `<!doctype html><meta charset="utf-8">
     width: var(--art-w, 40%);
     height: auto;
   }
-  .exp-art { top: 26%; width: 41%; }
+  /* Between the title and the painted circles, and small: on the card Kate
+     printed there is no drawing at all, so this has to earn the room it takes
+     rather than push the words down. */
+  .exp-art { top: 41%; width: 21%; }
 </style>
-${sheetsFor(world.cards, 'Changing World cards').join('')}
-${sheetsFor(newExperienceCards, 'The nine experience cards added after the printed set').join('')}`;
+${SECTIONS.flatMap(([cards, what]) => sheetsFor(cards, what)).join('')}`;
 
 const browser = await chromium.launch();
 const tab = await browser.newPage();
 await tab.setContent(page, { waitUntil: 'networkidle' });
 await tab.waitForTimeout(700);
+
+/**
+ * Make the words fit, on the page rather than by guessing here.
+ *
+ * Kate's titles set at about 4.7mm and most of these do too, but a card
+ * whose title is a whole sentence will not take that size in the band above
+ * the drawing. Rather than pick thresholds by eye and watch them rot as soon
+ * as somebody writes a longer card, every title starts at her size and the
+ * ones that overflow are stepped down until they fit. The browser is already
+ * open and it is the thing that actually knows how wide the words came out.
+ */
+const fitted = await tab.evaluate(({ start, floor }) => {
+  const shrunk = [];
+  for (const title of document.querySelectorAll('.exp .title')) {
+    let size = start;
+    while (title.scrollHeight > title.clientHeight + 1 && size > floor) {
+      size = Math.round((size - 0.05) * 20) / 20;
+      title.style.fontSize = `${size}mm`;
+    }
+    if (size < start) shrunk.push({ what: 'title', text: title.textContent.trim(), size });
+  }
+  for (const rule of document.querySelectorAll('.world.wordy .rule')) {
+    let size = 2.6;
+    while (rule.scrollHeight > rule.clientHeight + 1 && size > 1.8) {
+      size = Math.round((size - 0.05) * 20) / 20;
+      rule.style.fontSize = `${size}mm`;
+    }
+    shrunk.push({ what: 'rule', text: rule.closest('.face').querySelector('.title').textContent.trim(), size });
+  }
+  return shrunk;
+}, { start: TITLE_MM, floor: TITLE_FLOOR_MM });
+await tab.waitForTimeout(200);
+
 const pdf = await tab.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
 writeFileSync(OUT, pdf);
 await browser.close();
 
 const byDeck = (list) => Object.keys(DECK_NAME)
   .map((d) => `${list.filter((c) => c.deck === d).length} ${d}`).join(', ');
-console.log(`wrote 3Q-print-cards.pdf at ${CARD_W}x${CARD_H}mm, ${COLS} by ${ROWS} to a sheet`);
-console.log(`  ${world.cards.length} Changing World cards (${byDeck(world.cards)})`);
-console.log(`  ${newExperienceCards.length} new experience cards (${byDeck(newExperienceCards)})`);
+console.log(`wrote ${basename(OUT)} at ${CARD_W}x${CARD_H}mm, ${COLS} by ${ROWS} to a sheet`);
+for (const [cards, what] of SECTIONS) {
+  console.log(`  ${cards.length} ${what.toLowerCase()} (${byDeck(cards)})`);
+}
+const titles = fitted.filter((row) => row.what === 'title');
+if (titles.length) {
+  console.log(`  titles set below Kate's ${TITLE_MM}mm so the words would fit:`);
+  for (const row of titles) console.log(`    ${row.size}mm  ${row.text}`);
+}
+for (const row of fitted.filter((f) => f.what === 'rule')) {
+  console.log(`  ${row.text} set its rule at ${row.size}mm, as large as the face takes`);
+}

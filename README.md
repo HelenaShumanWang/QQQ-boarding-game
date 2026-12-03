@@ -246,15 +246,24 @@ the ten Changing World cards, and the nine experience cards written afterwards
 to bring the three decks to eighteen each. This writes those nineteen.
 
 ```sh
-npm run print
+npm run print        # all nineteen, as 3Q-print-cards.pdf
+npm run print:new    # only the nine new experience cards and Winner's Dilemma,
+                     # as 3Q-new-cards.pdf, for a table that already has the
+                     # Changing World cards printed
 ```
 
 It needs Playwright on the machine, which is the one thing in this project that
-wants something installed, and it writes `3Q-print-cards.pdf` at the repository
-root. The file is not committed, because it is built from what is.
+wants something installed, and it writes the PDF at the repository root.
+Neither file is committed, because both are built from what is.
 
 Nine cards to an A4 sheet at 63.5 by 75.5mm, which is the size Kate's cards
-come out at. Every sheet of fronts is followed by its sheet of backs, so:
+come out at, measured off page 4 of her file. The type is measured off her
+cards too: titles at 4.95mm and the IQ, EQ and FQ at 4.8mm on one line, which
+comes out the same height on the page as her own printing. A title too long
+for that size is stepped down until it fits, by the browser that is laying it
+out, and the tool says which cards that happened to.
+
+Every sheet of fronts is followed by its sheet of backs, so:
 
 * print **on both sides**, **flipped on the long edge**, at **100 per cent**
 * let the printer scale to fit and the cards come out the wrong size
