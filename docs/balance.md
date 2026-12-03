@@ -1,82 +1,101 @@
 # Does 3Q finish?
 
-Short answer: at Kate's numbers as written, almost never. Two games in a hundred
-reach three stars, and with the discard pile left out of play, none do. The
-reason is not that the game is too long. It is that the decks hand out one thing
-and the projects ask for another.
+Short answer: now it does. At Kate's project numbers exactly as written, with
+the discard piles shuffled back in, 99 games in 100 reach three stars.
 
-This file is the evidence. Everything in the first two sections is arithmetic on
-the data files. Everything in the tables is measured by playing the shipped
-rules with the bot in `shared/engine/bot.js`, four bots per game. Everything in
-the last section is a judgement, and is labelled as one.
+It did not use to. The first time this file was written the same setting
+finished 2 games in 100, and the reason was never that the game was too long.
+It was that the decks handed out one thing and the projects asked for another.
+Nine experience cards added to the Research and Social decks closed most of
+that gap, and this file is the before and after.
 
-## The supply does not match the demand
+Everything in the first two sections is arithmetic on the data files.
+Everything in the tables is measured by playing the shipped rules with the bot
+in `shared/engine/bot.js`, four bots per game. Everything in the last section
+is a judgement, and is labelled as one.
 
-Add up every experience card in the game. Forty five cards holding 103 points:
+## The supply, and how it was fixed
+
+Add up every experience card in the game. Fifty four cards holding 137 points:
 
 | | IQ | EQ | FQ | total |
 | --- | --- | --- | --- | --- |
-| **The whole deck pays out** | 63 | 15 | 25 | 103 |
-| **as a share** | 61% | 15% | 24% | |
+| **The whole deck pays out** | 70 | 30 | 37 | 137 |
+| **as a share** | 51% | 22% | 27% | |
+| *before the nine new cards* | *63* | *15* | *25* | *103* |
+| *as a share, before* | *61%* | *15%* | *24%* | |
 
-Now add up what the twelve project cards ask for at Kate's numbers, and take the
-average of one project:
+Now add up what the twelve project cards ask for at Kate's numbers, and take
+the average of one project:
 
 | | IQ | EQ | FQ |
 | --- | --- | --- | --- |
 | **One project asks for, on average** | 7.8 | 5.3 | 7.7 |
 | **as a share** | 38% | 25% | 37% |
 
-So the deck pays out mostly IQ, and the projects want a roughly even split of
-all three.
-
 Divide the supply by what one project asks for, and you get how many projects'
 worth of each stat exist in the whole game:
 
 | | IQ | EQ | FQ |
 | --- | --- | --- | --- |
-| **Projects the deck can cover** | 8.0 | 2.9 | 3.3 |
+| **Projects the deck can cover, now** | 8.9 | 5.7 | 4.8 |
+| *before the nine new cards* | *8.0* | *2.9* | *3.3* |
 
-There is plenty of IQ. There is enough EQ in the entire game for roughly three
-projects, and enough FQ for roughly three.
+That is the whole fix. A player needs **three** finished projects to win and
+four players draw from the same three decks, so twelve finished projects is the
+most a game can want. There used to be enough EQ in the entire box for about
+three of them and enough FQ for about three, and the table ran dry long before
+anybody got near three stars. EQ is now up to nearly six projects' worth and FQ
+to nearly five, and games finish.
 
-A player needs **three** finished projects to win, and all four players are
-drawing from the same three decks. The EQ and the FQ for one person's three
-projects is more or less every point of EQ and FQ in the box, and three other
-people are reaching for it too. The table runs dry.
+The nine cards that did it are listed in
+[docs/rules.md](rules.md#the-cards-that-are-not-on-the-printed-sheet). They are
+ordinary experience cards. No rule text, no new mechanic, and not one project
+card was made smaller.
+
+IQ is still the stat in surplus. That has not changed and probably never will:
+Class is an IQ deck and there are eighteen of them.
 
 ## The second reason, which matters just as much
 
 A card put into a project is **stuck there until that project is finished**.
 
 Four projects sit on the table at once. Cards spread across four unfinished
-projects are gone from the game. They are not in anybody's hand, they are not in
-a deck, and they are not in a discard pile where the reshuffle could bring them
-back.
+projects are gone from the game. They are not in anybody's hand, they are not
+in a deck, and they are not in a discard pile where the reshuffle could bring
+them back.
 
-This is why turning the reshuffle on does not rescue Kate's numbers on its own.
-The reshuffle only returns cards from projects that have **already** finished,
-and at Kate's numbers hardly anything finishes, so there is nothing to return.
-The setting only starts earning its keep once projects begin completing.
+This is why the reshuffle setting still decides whether the game works. The
+reshuffle only returns cards from projects that have **already** finished, so
+it is worth nothing until projects start completing, and worth a great deal
+once they do. The new cards got the first projects finishing; the reshuffle
+compounds it from there. Turn the reshuffle off and the game still does not
+work, which is the one thing about this picture that did not change.
 
 ## What happens when you play it
 
-200 games per setting. Four bots, three stars to win, discard piles shuffled
-back in when a deck runs out.
+200 games per setting. Four bots, three stars to win, the star going to
+whoever put the last card in.
 
-| setting | ended | median rounds | median projects | shared wins |
-| --- | --- | --- | --- | --- |
-| Kate's numbers | 2% | 9.5 | 0 | 1% |
-| all at 80% | 49% | 8 | 4 | 38% |
-| all at 70% | 79% | 7 | 5 | 59% |
-| all at 60% (the short game) | 94% | 6 | 5 | 72% |
-| all at 50% | 100% | 5 | 5 | 67% |
-| EQ halved only | 22% | 9 | 2 | 14% |
-| EQ halved and FQ at 60% | 98% | 7 | 5 | 74% |
-| EQ at 35% and FQ at 40% | 100% | 6 | 5 | 75% |
+| setting | reshuffle | ended | median rounds | median projects | last stat waited on (IQ/EQ/FQ) |
+| --- | --- | --- | --- | --- | --- |
+| **Kate's numbers** | **on** | **99%** | **13** | **6** | 34% / 5% / 61% |
+| all at 80% | on | 100% | 9 | 6 | 37% / 6% / 57% |
+| all at 70% | on | 100% | 8 | 6 | 37% / 7% / 56% |
+| all at 60% (the short game) | on | 100% | 6.5 | 7 | 37% / 12% / 51% |
+| all at 50% | on | 100% | 6 | 7 | 38% / 7% / 56% |
+| EQ halved only | on | 100% | 12 | 6 | 23% / 0% / 77% |
+| EQ halved and FQ at 60% | on | 100% | 9 | 6 | 64% / 4% / 32% |
+| EQ at 35% and FQ at 40% | on | 100% | 9 | 7 | 79% / 3% / 18% |
+| Kate's numbers | off | 3% | 8 | 3 | 26% / 10% / 64% |
+| all at 60% (the short game) | off | 36% | 6 | 5 | 38% / 13% / 50% |
 
-That is the output of `node tools/simulate.js --games 200`, which prints exactly
-these rows.
+That is the output of `node tools/simulate.js --games 200`, which prints
+exactly these rows.
+
+For comparison, the same sweep before the nine cards existed: Kate's numbers
+with the reshuffle on ended 45% of the time, 80% ended 85%, 70% ended 97%, and
+Kate's numbers with the reshuffle off ended 0%.
 
 How to read the columns:
 
@@ -84,35 +103,22 @@ How to read the columns:
   Everything else hit the forty round safety net with nobody there yet.
 * **median rounds** counts only the games that ended, so it is "when a game
   ends, how long did it take".
-* **median projects** is across all 200, finished or not. A median of 0 at
-  Kate's numbers means that in most games, **not one project on the whole table
-  ever got completed**.
-* **shared wins** is the share of all 200 games that ended with two partners
-  crossing their third star on the same project. A game stopped by the round
-  limit is not counted here, however close the scores were, because nobody won
-  it. Read the column against the **ended** column beside it: at a setting
-  where only 22% of games end, 14% shared means most of the games that did end
-  were shared.
+* **median projects** is across all 200, finished or not.
+* **last stat waited on** is which of the three a project was still short of
+  right before it was finished. A high share for one stat means that stat was
+  the bottleneck in the games that did finish.
 
-### With the reshuffle turned off
-
-Set "shuffle the discards back in" to off and a deck that runs out stays out.
-
-| setting | ended | median projects |
-| --- | --- | --- |
-| Kate's numbers | 0% | 1 |
-| all at 60% (the short game) | 1% | 2 |
-
-Nought per cent is nought out of two hundred.
-
-Not nearly, not sometimes. The reshuffle is doing real work, and the game as
-written needs it.
+Shared wins are not in the table because they no longer happen: the app gives
+one star per project, to the player who turns it in, so two people cannot cross
+their third star on the same project. Turn that setting off and the old
+behaviour comes back, along with the old question of whether winning together
+is a feature.
 
 ### A note on repeating these
 
 Each figure comes from one run of 200 games. Running again with different seeds
-moves every percentage by a few points, and the small ones move most, because 2%
-of 200 games is four games. The ordering of the rows and the size of the gaps
+moves every percentage by a few points, and the small ones move most, because
+3% of 200 games is six games. The ordering of the rows and the size of the gaps
 between them are stable. The exact digits are not. If you want tighter numbers,
 run more games. The seeds are derived from the setting name, so re running the
 same sweep on the same data gives the same table every time.
@@ -122,36 +128,36 @@ same sweep on the same data gives the same table every time.
 Everything above is measurement. Everything here is our reading of it, and you
 should feel free to disagree.
 
-**"EQ halved and FQ at 60%" is the interesting one.** It leaves Kate's IQ
-numbers completely untouched and only corrects the mismatch with what the decks
-actually hand out, and it finishes almost as reliably as cutting everything to
-60%. It is not "make the game smaller". It is "make the ask match the supply".
-That is why it ships in the app as **"Kate's numbers, balanced mix"**, and it is
-what we would play at the next session.
+**Play Kate's numbers.** This is the headline, and it is new. Her project costs
+as she wrote them now finish 99 games in 100 with the reshuffle on. Nothing has
+to be scaled down, and "Kate's numbers, balanced mix" is no longer a fix for a
+broken game but a choice about length. Thirteen rounds against nine is a real
+difference across a table of four people with somewhere to be, so if the
+session is short, 80% is the setting to reach for. If it is not, play the game
+as designed.
 
-**Halving EQ on its own is not enough.** This is worth knowing, because the
-rules doc guesses EQ is the whole problem. It is not. EQ halved only takes you
-from 2% to 22%, because FQ is short too, with only about 3.3 projects' worth in
-the game. Fix one and the other becomes the wall. You can see it happen in the
-last column of the sweep: halving EQ moves the stat that projects are waiting on
-from a spread of all three to 83% FQ. The "easier EQ" setting is in
-the app so you can see this for yourselves rather than take our word for it.
+**The fix came from the supply side, which is what the numbers always said.**
+The old version of this file ended by saying the better fix was EQ and FQ on
+the experience cards rather than smaller projects, and that it was a design job
+rather than a software one. That is what happened. Nine cards, worth 7 IQ, 15
+EQ and 12 FQ between them, moved Kate's numbers from 45% to 99%. It is worth
+remembering how cheap that was next to rewriting the project deck.
 
-**Shared wins are common at every setting that ends, and that is structural.** Both
-partners take a star from the same project, so two people often land on their
-third star in the same instant. There is no clever tie break that makes this
-rare. The rules doc calls winning together a feature, so the app keeps it as the
-default, and offers "one winner, not two" (`tieBreak: 'finisher'`) for anybody
-who wants a single name at the end.
+**FQ is the bottleneck now, not EQ.** In the games that finish, the stat a
+project was still waiting on at the end is FQ about 60% of the time and EQ
+about 5%. The rules doc's original hunch that EQ was the whole problem is now
+not just half right, it is over. If anybody wants the game a little faster
+without touching the project cards, FQ on the experience cards is the lever,
+and the Class deck is where it is thinnest: eighteen cards carrying 7 FQ
+between them.
 
-**There is a better fix than shrinking projects, and it is a design job, not a
-software one.** The gap is EQ and FQ on the experience cards. You could put EQ
-and FQ onto cards that currently only carry IQ, or add the fourth deck the rules
-doc wonders about and make it the EQ and FQ deck. Either closes the gap from the
-supply side and leaves every project card exactly as Kate drew it. The app
-cannot make that call for you. What the numbers can tell you is precisely where
-the hole is: roughly three projects' worth of EQ and three of FQ, against a game
-that needs far more of both.
+**The fourth deck is probably unnecessary.** It was worth asking when EQ and FQ
+covered three projects each. They now cover nearly six and nearly five, and the
+game finishes. A fourth deck is still the bigger, more interesting design move,
+but it is no longer a repair.
+
+**Do not turn the reshuffle off.** 3% is 3%. The game as written needs the
+discards to come back.
 
 ## Running it again
 
@@ -160,9 +166,7 @@ node tools/simulate.js
 ```
 
 About half a minute. It plays its own sweep of settings and prints a row for
-each, plus one extra column the tables above leave out: **which stat a project
-was still waiting on right before it was finished**. A high EQ share there means
-EQ was the bottleneck in the games that did finish.
+each.
 
 The flags, as they behave today:
 
@@ -176,17 +180,19 @@ The flags, as they behave today:
 | `--reshuffle false` | decks that run out stay out. On by default. |
 
 Every row in the table above comes out of the plain `node tools/simulate.js`
-sweep, including the one that ships as the recommended setting, so nothing here
-needs a script of your own to reproduce.
+sweep, so nothing here needs a script of your own to reproduce.
 
 **The simulator plays the shipped rules with the shipped bot.** It imports the
 same `shared/engine/game.js` the app runs and reads the same `data/*.json`. So
 the moment you change a number in `data/`, these results change too. Edit a
-project card, run the sweep, and see what it did. That is the whole point of it.
+card, run the sweep, and see what it did. That is the whole point of it, and it
+is how the nine new cards were checked before they were drawn.
 
 The bot is a plain, sensible player: it works out which deck feeds what its
 project is short of, it keeps feeding one project rather than spreading cards
-over two, and it plays cards when they are worth at least as much as they waste.
-It does not bluff, hoard or read the table. Real people will do better than it
-in some ways and much worse in others, so treat these numbers as the shape of
-the problem rather than as a prediction of your Tuesday evening.
+over two, and it plays cards when they are worth at least as much as they
+waste. It does not bluff, hoard or read the table. It also never plays Winner's
+Dilemma, which no bot should, so the win rates above are the game played
+properly. Real people will do better than it in some ways and much worse in
+others, so treat these numbers as the shape of the problem rather than as a
+prediction of your Tuesday evening.

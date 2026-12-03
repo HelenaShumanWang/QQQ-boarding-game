@@ -10,7 +10,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { buildData } from '../shared/engine/data.js';
@@ -94,6 +94,29 @@ test('every card can be looked up by its id, and knows which deck it came from',
   }
   for (const project of data.projects) {
     assert.strictEqual(data.projectById[project.id], project, `the project ${project.id} cannot be looked up by id`);
+  }
+});
+
+test('every card has a drawing, and every drawing names a file that is there', () => {
+  // A card added to data/ without a scene in tools/art ships with a blank
+  // space where its picture should be, and nothing else complains about it.
+  // This is the thing that catches that, for the printed sheet as well as
+  // for the screen.
+  const data = buildData(rawFiles());
+  const manifest = JSON.parse(readFileSync(join(DATA_DIR, '..', 'client', 'art', 'manifest.json'), 'utf8'));
+  const drawings = manifest.drawings ?? {};
+  const wanted = [
+    ...DECKS.flatMap((deck) => data.decks[deck].cards.map((card) => card.id)),
+    ...data.changingWorld.map((card) => card.id),
+    ...data.projects.map((project) => project.id),
+  ];
+  for (const id of wanted) {
+    const name = drawings[id];
+    assert.ok(name, `${id} has no drawing. Add a scene for it in tools/art and run node tools/make-card-art.js`);
+    assert.ok(
+      existsSync(join(DATA_DIR, '..', 'client', 'art', 'cards', `${name}.svg`)),
+      `${id} points at the drawing ${name}, and there is no such file`,
+    );
   }
 });
 

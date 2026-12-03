@@ -39,6 +39,9 @@ const BATCHES = [
   // the two Changing World cards the app does not run yet, drawn so the
   // printed set can carry all nine
   'scenes-world-extra.js',
+  // Winner's Dilemma and the nine experience cards written after Kate's
+  // printed sheet
+  'scenes-new-cards.js',
 ];
 
 /**
@@ -78,6 +81,17 @@ const BY_TITLE = {
   'Stay up too late and sleep through class': 'slept-through-class',
   'Work through roommate conflict': 'roommate-conflict',
   'Go through a breakup': 'go-through-a-breakup',
+
+  // written after Kate's printed sheet, to even the three decks at eighteen
+  'Go to office hours': 'go-to-office-hours',
+  'Your paper comes back covered in notes': 'paper-covered-in-notes',
+  'Explain your research to your family': 'explain-to-your-family',
+  'Call home': 'call-home',
+  'Sit with a friend who is having a hard week': 'sit-with-a-friend',
+  'Say yes to something that scares you': 'say-yes',
+  'Cook a big meal for your whole floor': 'cook-for-the-floor',
+  'Homesick on a Sunday': 'homesick-on-a-sunday',
+  'Watch the sunrise with your friends': 'watch-the-sunrise',
 };
 
 const read = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));

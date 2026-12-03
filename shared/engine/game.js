@@ -84,7 +84,6 @@ export function createGame({ data, seed, players, settings = {} }) {
       hand: [],
       stars: 0,
       skipNextTurn: false,
-      owesClassDiscard: false,
     })),
     decks,
     projectDraw,
@@ -95,6 +94,9 @@ export function createGame({ data, seed, players, settings = {} }) {
     standing: [],
     finished: [],
     winner: null,
+    // The id of the card somebody won with, when the win came out of a card
+    // rather than out of three stars. See Winner's Dilemma.
+    wonWith: null,
     over: false,
     log: [],
   };
@@ -326,6 +328,15 @@ export function applyAction(state, action, data) {
       endTurn(s, data, events);
       break;
     }
+    case 'playWinningCard': {
+      // Winner's Dilemma. Allowed before the draw as well as after it,
+      // because somebody who has decided to end the game should not have to
+      // take a turn first.
+      if (s.turn.phase !== 'work' && s.turn.phase !== 'draw') fail('finish what is on the table first');
+      if (action.seat !== s.turn.seat) fail('it is not your turn');
+      doPlayWinningCard(s, data, action, events);
+      break;
+    }
     case 'worldChoice': {
       const pending = s.turn.pending;
       if (!pending || pending.kind === 'discardFromHand') fail('no Changing World card is open');
@@ -358,6 +369,17 @@ function doDraw(s, data, deck, events) {
   }
 
   const world = data.changingWorldById[id];
+  if (world && world.effect?.kind === 'keepToWin') {
+    // This one does not happen to anybody. It goes into the hand of whoever
+    // drew it, quietly, and it is their draw for the turn. The table only
+    // hears about it if they decide to play it, which they may never do.
+    player.hand.push(id);
+    events.push({ type: 'cardDrawn', seat, cardId: id, deck });
+    note(s, `${player.name} drew ${world.title}.`, seat);
+    s.turn.drawnCardId = id;
+    s.turn.phase = 'work';
+    return;
+  }
   if (world) {
     events.push({ type: 'worldDrawn', seat, cardId: id });
     note(s, `${player.name} drew ${world.title}, which changes the world for everyone.`);
@@ -380,15 +402,6 @@ function doDraw(s, data, deck, events) {
     // Only they may read this. A card that is announced to the table, like
     // one worth nothing or a Changing World card, is logged openly above.
     note(s, `${player.name} drew ${card.title}.`, seat);
-  }
-
-  // A class card they already owe from "sleep through class" is paid now.
-  if (player.owesClassDiscard && deck === 'class' && !blank) {
-    player.hand.pop();
-    s.decks.class.discard.push(id);
-    player.owesClassDiscard = false;
-    events.push({ type: 'cardDiscarded', seat, cardId: id, reason: 'sleptThroughClass' });
-    note(s, `${player.name} slept through that one, so it goes straight to the discard pile.`);
   }
 
   s.turn.drawnCardId = id;
@@ -426,12 +439,10 @@ function applyCardEffect(s, data, card, seat, events) {
       events.push({ type: 'askDiscard', seat, deck: effect.deck, choices });
       return;
     }
-    if (effect.orNextDrawn) {
-      player.owesClassDiscard = true;
-      note(s, `${player.name} ${verb(player.name, 'have')} no ${effect.deck} card, so the next one drawn goes away.`);
-    } else {
-      note(s, `${player.name} ${verb(player.name, 'have')} no ${effect.deck} card to discard.`);
-    }
+    // Nothing to discard, so nothing happens. The card was written as "last
+    // or next class card", and the team settled it this way: it bites the
+    // hand you are holding or it does not bite at all.
+    note(s, `${player.name} ${verb(player.name, 'have')} no ${effect.deck} card to discard.`);
   }
 
   s.turn.phase = 'work';
@@ -479,6 +490,9 @@ function doCommit(s, data, action, events) {
   if (cardIds.length === 0) throw new Error('pick at least one card');
   for (const id of cardIds) {
     if (!player.hand.includes(id)) throw new Error('that card is not in your hand');
+    // A Changing World card you are holding is not worth any IQ, EQ or FQ
+    // and does not belong to a project. It is played on its own or not at all.
+    if (!data.cardById[id]) throw new Error('that card does not go into a project');
   }
   // "You must always have at least one card in your hand, unless you are
   // playing the card that wins the game." Emptying your hand leaves you with
@@ -499,7 +513,10 @@ function doCommit(s, data, action, events) {
   for (const stat of STATS) slot.have[stat] += added[stat];
 
   s.turn.committedSlot = action.slot;
-  events.push({ type: 'committed', seat, slot: action.slot, cardIds, added });
+  // The project id travels with the event because the screen reads this
+  // after the state has moved on, and a commit that finishes a project
+  // leaves a different project in that slot by then.
+  events.push({ type: 'committed', seat, slot: action.slot, cardIds, added, projectId: slot.projectId });
   note(s, `${player.name} put ${cardIds.length} card${cardIds.length === 1 ? '' : 's'} into ${data.projectById[slot.projectId].title}.`);
 
   if (isComplete(slot)) finishProject(s, data, slot, events);
@@ -641,6 +658,34 @@ function creditedSeats(s, slot, partners) {
   // completed by a commit, and a commit is only legal on your own turn.
   const seat = s.turn.seat;
   return partners.includes(seat) ? [seat] : partners;
+}
+
+/**
+ * Winner's Dilemma. The card is in a hand rather than on the table, nobody
+ * else knows it is there, and playing it ends the game on the spot. There is
+ * nothing to weigh up in the rules: the weighing up is the card.
+ *
+ * @param {GameState} s
+ * @param {import('./data.js').GameData} data
+ * @param {any} action
+ * @param {GameEvent[]} events
+ */
+function doPlayWinningCard(s, data, action, events) {
+  const seat = action.seat;
+  const player = s.players[seat];
+  const card = data.changingWorldById[action.cardId];
+  if (!card || card.effect?.kind !== 'keepToWin') throw new Error('that is not a card you can play to win');
+  const at = player.hand.indexOf(action.cardId);
+  if (at < 0) throw new Error('that card is not in your hand');
+
+  player.hand.splice(at, 1);
+  s.worldPlayed = (s.worldPlayed ?? []).concat(card.id);
+  s.over = true;
+  s.winner = seat;
+  s.wonWith = card.id;
+  s.turn.phase = 'over';
+  events.push({ type: 'gameOver', winner: seat, stars: s.players.map((p) => p.stars), wonWith: card.id });
+  note(s, `${player.name} played ${card.title}. The game ends here, and ${verb(player.name, 'win')} by using AI rather than by skill or strategy.`);
 }
 
 /**
@@ -961,10 +1006,17 @@ function resolveWorldChoice(s, data, action, events) {
     discardCard(s, data, seat, action.cardId, pending.deck, events);
     pending.chosen[seat] = action.cardId;
   } else if (pending.kind === 'tradeAcross') {
-    if (action.cardId !== null && !s.players[seat].hand.includes(action.cardId)) {
-      throw new Error('that card is not in your hand');
+    // Career Fair is a trade, not an offer: everybody who has a card to give
+    // gives one. Only an empty hand, which the keep one card rule normally
+    // rules out anyway, can answer with nothing.
+    const canGo = tradeableHand(s, data, seat);
+    if (action.cardId === null || action.cardId === undefined) {
+      if (canGo.length > 0) throw new Error('Career Fair is a trade. Pick a card to hand over.');
+      pending.offers[seat] = null;
+    } else {
+      if (!canGo.includes(action.cardId)) throw new Error('that is not a card you can hand over');
+      pending.offers[seat] = action.cardId;
     }
-    pending.offers[seat] = action.cardId ?? null;
   } else if (pending.kind === 'drawAndGive') {
     const to = action.toSeat;
     if (typeof to !== 'number' || !s.players[to]) throw new Error('pick somebody to give it to');
@@ -1076,6 +1128,18 @@ function doTrade(s, data, pending, events) {
     events.push({ type: 'traded', seats: [seat, other], cardIds: [mine, theirs] });
     note(s, `${s.players[seat].name} traded ${data.cardById[mine].title} for ${data.cardById[theirs].title}.`);
   }
+}
+
+/**
+ * The cards in a hand that can leave it. A Changing World card somebody is
+ * holding is theirs to play or to sit on, and "hold onto it for the rest of
+ * the game" means nobody can trade it away from them either.
+ * @param {GameState} s
+ * @param {import('./data.js').GameData} data
+ * @param {number} seat
+ */
+function tradeableHand(s, data, seat) {
+  return s.players[seat].hand.filter((id) => !data.changingWorldById[id]);
 }
 
 function swapCard(s, a, b, cardA, cardB) {
@@ -1225,8 +1289,11 @@ export function legalActions(s, seat, data) {
       } else if (pending.kind === 'resetChosenProject' || pending.kind === 'standingFinish') {
         for (const slot of pending.options) out.push({ type: 'worldChoice', seat, slot });
       } else {
-        out.push({ type: 'worldChoice', seat, cardId: null });
-        for (const id of s.players[seat].hand) out.push({ type: 'worldChoice', seat, cardId: id });
+        // Career Fair. Nobody may sit it out, so "no card" is only on offer
+        // to a player with nothing they can hand over.
+        const canGo = tradeableHand(s, data, seat);
+        if (canGo.length === 0) out.push({ type: 'worldChoice', seat, cardId: null });
+        for (const id of canGo) out.push({ type: 'worldChoice', seat, cardId: id });
       }
     }
     return out;
@@ -1248,6 +1315,11 @@ export function legalActions(s, seat, data) {
 
   if (s.turn.phase === 'work') {
     out.push({ type: 'endTurn', seat });
+    for (const id of s.players[seat].hand) {
+      if (data.changingWorldById[id]?.effect?.kind === 'keepToWin') {
+        out.push({ type: 'playWinningCard', seat, cardId: id });
+      }
+    }
     // Cards onto a Changing World card sitting on the table. One at a time
     // here, the same way the list offers one card at a time into a project.
     for (let index = 0; index < (s.turn.committedSlot === -1 ? 0 : s.standing.length); index += 1) {
@@ -1262,6 +1334,7 @@ export function legalActions(s, seat, data) {
       if (!s.slots[slot].projectId) continue;
       if (s.turn.committedSlot !== null && s.turn.committedSlot !== slot) continue;
       for (const id of s.players[seat].hand) {
+        if (!data.cardById[id]) continue;             // a held Changing World card
         if (!commitAllowed(s, data, seat, s.slots[slot], [id])) continue;
         out.push({ type: 'commit', seat, slot, cardIds: [id] });
       }

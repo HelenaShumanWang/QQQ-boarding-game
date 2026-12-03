@@ -325,11 +325,6 @@ test('Stay up too late and sleep through class takes a class card from your hand
 
   assert.strictEqual(state.turn.phase, 'choose', `the turn went to the ${state.turn.phase} step instead of asking for a class card`);
   assert.strictEqual(state.turn.pending?.deck, 'class', 'the game asked for the wrong kind of card');
-  assert.strictEqual(
-    state.players[0].owesClassDiscard,
-    false,
-    'the player is holding a class card, so there is nothing to owe later',
-  );
   const ask = events.find((event) => event.type === 'askDiscard');
   assert.deepStrictEqual(ask?.choices, ['class-03'], 'the screen was offered the wrong cards to choose between');
 
@@ -341,7 +336,7 @@ test('Stay up too late and sleep through class takes a class card from your hand
   );
 });
 
-test('Stay up too late and sleep through class eats the next class card you draw if you have none', () => {
+test('Stay up too late and sleep through class does nothing at all if you hold no class card', () => {
   const start = holding(fresh('sleep-later'), 0, 'social-01');
   const slept = applyAction(
     stacked(start, 'social', 'social-11'),
@@ -350,13 +345,10 @@ test('Stay up too late and sleep through class eats the next class card you draw
   );
 
   assert.strictEqual(slept.state.turn.phase, 'work', 'there was no class card to give up, so the turn should have moved straight on');
-  assert.strictEqual(
-    slept.state.players[0].owesClassDiscard,
-    true,
-    'the player owes the next class card they draw and the game has forgotten about it',
-  );
+  assert.strictEqual(slept.state.turn.pending, null, 'the game is waiting for a card the player does not have');
 
-  // Round the table and back, then draw a class card and watch it go.
+  // Round the table and back, then draw a class card. It is an ordinary card
+  // now: the debt this card used to leave behind was taken out of the rules.
   let state = applyAction(slept.state, { type: 'endTurn', seat: 0 }, data).state;
   state = plainTurn(state, 1, 'class-01').state;
   state = plainTurn(state, 2, 'class-02').state;
@@ -367,22 +359,14 @@ test('Stay up too late and sleep through class eats the next class card you draw
   const back = applyAction(stacked(state, 'class', 'class-03'), { type: 'drawCard', seat: 0, deck: 'class' }, data);
 
   assert.ok(
-    !back.state.players[0].hand.includes('class-03'),
-    'the class card drawn after sleeping through class should go straight to the discard pile, and it stayed in the hand',
+    back.state.players[0].hand.includes('class-03'),
+    'the class card drawn later should simply be kept, and it was taken away',
   );
-  assert.strictEqual(
-    back.state.players[0].hand.length,
-    held,
-    'the hand grew, so the class card was kept after all',
+  assert.strictEqual(back.state.players[0].hand.length, held + 1, 'the hand should have grown by the card that was drawn');
+  assert.ok(
+    !back.state.decks.class.discard.includes('class-03'),
+    'the class card went to the discard pile, so the old debt is still being collected',
   );
-  assert.ok(back.state.decks.class.discard.includes('class-03'), 'the class card never reached the class discard pile');
-  assert.strictEqual(
-    back.state.players[0].owesClassDiscard,
-    false,
-    'the debt was paid but the game still thinks the next class card is owed as well',
-  );
-  const thrown = back.events.find((event) => event.type === 'cardDiscarded');
-  assert.strictEqual(thrown?.reason, 'sleptThroughClass', 'the screen was never told why that class card went away');
 });
 
 test('an empty deck that cannot be reshuffled says so instead of dealing nothing', () => {
@@ -877,51 +861,47 @@ test('AI Boom simply moves on when nobody is holding a class card', () => {
   assert.deepStrictEqual(kinds(events), ['worldDrawn', 'worldResolved'], 'the table was asked for something nobody could give');
 });
 
-test('Trade Day swaps cards across the table and then the same player draws again', () => {
+test('Career Fair makes everybody swap a card across the table, then the same player draws again', () => {
   const start = stacked(fresh('trade-day'), 'research', 'trade-day');
   const { state, events } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'research' }, data);
 
-  assert.strictEqual(state.turn.phase, 'world', `the table went to the ${state.turn.phase} step instead of offering a trade`);
-  assert.deepStrictEqual(state.turn.pending?.waiting, [0, 1, 2, 3], 'everybody should get the chance to offer a card');
-  assert.ok(kinds(events).includes('askTrade'), 'the screen was never told to offer a trade');
+  assert.strictEqual(state.turn.phase, 'world', `the table went to the ${state.turn.phase} step instead of calling the trade`);
+  assert.deepStrictEqual(state.turn.pending?.waiting, [0, 1, 2, 3], 'everybody has to hand a card over');
+  assert.ok(kinds(events).includes('askTrade'), 'the screen was never told to ask for a card');
+
+  // Kate asked for this to stop being a choice: everybody trades.
+  assert.throws(
+    () => applyAction(state, { type: 'worldChoice', seat: 1, cardId: null }, data),
+    /trade/i,
+    'a player holding three cards was allowed to sit Career Fair out',
+  );
 
   const offered = state.players.map((player) => player.hand[0]);
   let now = state;
-  // Seats one and three trade with the people across from them. Seat two
-  // keeps its cards, which means seat four has nobody to trade with.
-  now = applyAction(now, { type: 'worldChoice', seat: 0, cardId: offered[0] }, data).state;
-  now = applyAction(now, { type: 'worldChoice', seat: 1, cardId: null }, data).state;
-  now = applyAction(now, { type: 'worldChoice', seat: 2, cardId: offered[2] }, data).state;
-  const last = applyAction(now, { type: 'worldChoice', seat: 3, cardId: offered[3] }, data);
-  now = last.state;
+  let last = null;
+  for (const seat of [0, 1, 2, 3]) {
+    last = applyAction(now, { type: 'worldChoice', seat, cardId: offered[seat] }, data);
+    now = last.state;
+  }
 
-  assert.ok(
-    now.players[2].hand.includes(offered[0]),
-    `${now.players[0].name} offered a card across the table and ${now.players[2].name} never received it`,
-  );
-  assert.ok(
-    now.players[0].hand.includes(offered[2]),
-    `${now.players[2].name} offered a card across the table and ${now.players[0].name} never received it`,
-  );
-  assert.ok(
-    !now.players[0].hand.includes(offered[0]),
-    `${now.players[0].name} traded a card away and is still holding it`,
-  );
-  assert.ok(
-    now.players[3].hand.includes(offered[3]),
-    `${now.players[1].name} offered nothing, so ${now.players[3].name} should have kept their own card`,
-  );
-  assert.ok(
-    !now.players[1].hand.includes(offered[3]),
-    `${now.players[1].name} kept their cards to themselves and still ended up with one from across the table`,
-  );
+  // Seat 0 sits across from seat 2, and seat 1 across from seat 3.
+  for (const [from, to] of [[0, 2], [2, 0], [1, 3], [3, 1]]) {
+    assert.ok(
+      now.players[to].hand.includes(offered[from]),
+      `${now.players[from].name} handed a card across the table and ${now.players[to].name} never received it`,
+    );
+    assert.ok(
+      !now.players[from].hand.includes(offered[from]),
+      `${now.players[from].name} handed a card over and is still holding it`,
+    );
+  }
 
-  const traded = last.events.find((event) => event.type === 'traded');
-  assert.deepStrictEqual(traded?.seats, [0, 2], 'the screen was told the wrong pair of players traded');
-  assert.strictEqual(now.turn.seat, 0, 'somebody else took over the turn after Trade Day');
-  assert.strictEqual(now.turn.phase, 'draw', 'the player who drew Trade Day should draw again');
+  const traded = last.events.filter((event) => event.type === 'traded');
+  assert.strictEqual(traded.length, 2, 'both pairs trade now, so the screen should have been told about two swaps');
+  assert.strictEqual(now.turn.seat, 0, 'somebody else took over the turn after Career Fair');
+  assert.strictEqual(now.turn.phase, 'draw', 'the player who drew Career Fair should draw again');
   for (const player of now.players) {
-    assert.strictEqual(player.hand.length, 3, `${player.name} ended Trade Day holding ${player.hand.length} cards instead of three`);
+    assert.strictEqual(player.hand.length, 3, `${player.name} ended Career Fair holding ${player.hand.length} cards instead of three`);
   }
 });
 
@@ -1405,4 +1385,127 @@ test('a standing card loses no cards from the game', () => {
   const target = after.turn.pending.options[0];
   after = applyAction(after, { type: 'worldChoice', seat: 0, slot: target }, data).state;
   assert.deepStrictEqual(everywhere(after), before, 'cards went missing through the standing card');
+});
+
+/* ------------------------------------------------------- Winner's Dilemma */
+
+/** The seat holding Winner's Dilemma, at the work step, with two other cards. */
+function holdingTheDilemma(seed) {
+  const start = working(fresh(seed), 0);
+  return holding(start, 0, 'winners-dilemma', 'class-01', 'social-01');
+}
+
+test("Winner's Dilemma goes into your hand instead of happening to the table", () => {
+  const start = stacked(fresh('dilemma-draw'), 'class', 'winners-dilemma');
+  const { state } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'class' }, data);
+
+  assert.ok(state.players[0].hand.includes('winners-dilemma'), 'the card should be in the hand of whoever drew it');
+  assert.strictEqual(state.turn.phase, 'work', `the turn went to the ${state.turn.phase} step: this card is the draw, not a free one`);
+  assert.strictEqual(state.turn.pending, null, 'nothing should be waiting on an answer');
+  assert.strictEqual(state.over, false, 'drawing it must not end anything by itself');
+});
+
+test("nobody else is told that Winner's Dilemma has been drawn", () => {
+  const start = stacked(fresh('dilemma-quiet'), 'class', 'winners-dilemma');
+  const { state } = applyAction(start, { type: 'drawCard', seat: 0, deck: 'class' }, data);
+
+  const mine = viewFor(state, 0);
+  const theirs = viewFor(state, 2);
+  assert.ok(
+    mine.log.some((line) => line.text.includes("Winner's Dilemma")),
+    'the player who drew it cannot see it in their own log',
+  );
+  assert.ok(
+    !theirs.log.some((line) => line.text.includes("Winner's Dilemma")),
+    'the rest of the table was told who is holding it, and the card says the choice is private until it is played',
+  );
+  assert.ok(!theirs.players[0].hand.includes('winners-dilemma'), 'another seat can read the card out of that hand');
+});
+
+test("Winner's Dilemma ends the game on the spot and the player who played it wins", () => {
+  const state = holdingTheDilemma('dilemma-play');
+  const { state: after, events } = applyAction(
+    state,
+    { type: 'playWinningCard', seat: 0, cardId: 'winners-dilemma' },
+    data,
+  );
+
+  assert.strictEqual(after.over, true, 'the game carried on after the card was played');
+  assert.strictEqual(after.winner, 0, 'the player who played it did not win');
+  assert.strictEqual(after.wonWith, 'winners-dilemma', 'the state does not record how the game was won');
+  assert.strictEqual(after.turn.phase, 'over', `the turn is in the ${after.turn.phase} step after the game ended`);
+  assert.ok(!after.players[0].hand.includes('winners-dilemma'), 'the card is still in the hand that played it');
+  assert.strictEqual(after.players[0].stars, 0, 'the win came from the card, so no star should have been handed out');
+  const over = events.find((event) => event.type === 'gameOver');
+  assert.strictEqual(over?.wonWith, 'winners-dilemma', 'the screen was never told the game was won with a card');
+  assert.ok(
+    after.log.some((line) => line.text.includes('using AI')),
+    'the log should say plainly how that game was won',
+  );
+});
+
+test("Winner's Dilemma can be played before the draw as well as after it", () => {
+  const start = holding(fresh('dilemma-early'), 0, 'winners-dilemma', 'class-01');
+  assert.strictEqual(start.turn.phase, 'draw', 'this test wants a seat that has not drawn yet');
+  const { state } = applyAction(start, { type: 'playWinningCard', seat: 0, cardId: 'winners-dilemma' }, data);
+  assert.strictEqual(state.winner, 0, 'a player who has decided should not have to take a turn first');
+});
+
+test("only the player holding Winner's Dilemma, on their own turn, can play it", () => {
+  const state = holdingTheDilemma('dilemma-guard');
+  assert.throws(
+    () => applyAction(state, { type: 'playWinningCard', seat: 2, cardId: 'winners-dilemma' }, data),
+    /not your turn/i,
+    'a player away from the turn played it',
+  );
+  const empty = holding(state, 0, 'class-01', 'social-01');
+  assert.throws(
+    () => applyAction(empty, { type: 'playWinningCard', seat: 0, cardId: 'winners-dilemma' }, data),
+    /not in your hand/i,
+    'a player who is not holding it played it anyway',
+  );
+  assert.throws(
+    () => applyAction(state, { type: 'playWinningCard', seat: 0, cardId: 'class-01' }, data),
+    /win/i,
+    'an ordinary card was accepted as the winning card',
+  );
+});
+
+test("Winner's Dilemma cannot be put into a project or handed to anybody", () => {
+  const state = holdingTheDilemma('dilemma-stuck');
+  const slot = slotsForSeat(0, 4)[0];
+  assert.throws(
+    () => applyAction(state, { type: 'commit', seat: 0, slot, cardIds: ['winners-dilemma'] }, data),
+    /does not go into a project/i,
+    'the card was poured into a project like an ordinary one',
+  );
+  assert.ok(
+    !legalActions(state, 0, data).some((a) => a.type === 'commit' && a.cardIds.includes('winners-dilemma')),
+    'the list of legal moves offers it as a card to play into a project',
+  );
+
+  // Career Fair, with the card in hand. It must not be on the list of things
+  // that can be handed over, and the engine must refuse it if asked.
+  const fair = stacked(fresh('dilemma-trade'), 'research', 'trade-day');
+  let now = holding(fair, 0, 'winners-dilemma', 'class-01');
+  now = applyAction(now, { type: 'drawCard', seat: 0, deck: 'research' }, data).state;
+  assert.ok(
+    !legalActions(now, 0, data).some((a) => a.cardId === 'winners-dilemma'),
+    'Career Fair offered a held Changing World card as something to trade away',
+  );
+  assert.throws(
+    () => applyAction(now, { type: 'worldChoice', seat: 0, cardId: 'winners-dilemma' }, data),
+    /cannot hand over|not a card you can hand over/i,
+    'a player was allowed to trade away the card they are supposed to be sitting on',
+  );
+});
+
+test("AI Homework cannot take Winner's Dilemma out of a hand", () => {
+  const start = stacked(fresh('dilemma-homework'), 'class', 'ai-boom');
+  let now = holding(start, 0, 'winners-dilemma');
+  now = applyAction(now, { type: 'drawCard', seat: 0, deck: 'class' }, data).state;
+  assert.ok(
+    !legalActions(now, 0, data).some((a) => a.cardId === 'winners-dilemma'),
+    'a card that makes everybody discard a class card was allowed to reach for this one',
+  );
 });

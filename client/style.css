@@ -545,7 +545,7 @@ p { margin: 0; }
   overflow-wrap: break-word;
 }
 .card-note {
-  font-size: 7.6cqw;
+  font-size: var(--note-size, 7.6cqw);
   font-style: italic;
   color: #5a4a42;
   line-height: 1.15;
@@ -722,6 +722,20 @@ p { margin: 0; }
   .has-standing .near-rail { display: none; }
   .has-standing .stage .slot-sw, .has-standing .stage .slot-se { display: block; }
 }
+
+/* Winner's Dilemma, sitting in a hand. The gold frame is a different shape
+   from the three deck frames, so without this the card is taller than the
+   ones beside it and pushes the strip out of line. */
+.hand .card.held-world {
+  /* Not --card-w: a variable cannot be defined from itself, and the whole
+     card came out nought pixels wide. The gold frame is 0.67 wide to tall
+     against the deck frames' 0.827, so it is narrowed to the same height. */
+  width: calc(var(--card-w) * 0.81);
+  cursor: pointer;
+  align-self: center;
+}
+.hand .card.held-world .card-note { font-size: 0.56rem; line-height: 1.2; }
+.won-with { color: var(--ink); }
 
 /* ------------------------------------------------------------------- hand */
 

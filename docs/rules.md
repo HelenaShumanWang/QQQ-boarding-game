@@ -36,12 +36,16 @@ table.
 Three decks sit in the middle:
 
 * **Class**, in green. Eighteen cards, almost all IQ.
-* **Research**, in blue. Fifteen cards, mostly IQ with a little FQ.
-* **Social**, in purple. Twelve cards, and nearly all of the EQ in the game.
+* **Research**, in blue. Eighteen cards, mostly IQ with a little FQ.
+* **Social**, in purple. Eighteen cards, and nearly all of the EQ in the game.
 
-The nine Changing World cards are shuffled in three to a deck, each into the
-deck named on its own card, so the printed back and the deck it is dealt from
-always agree. Nobody knows when one is about to turn up.
+Kate's printed sheet has eighteen Class, fifteen Research and twelve Social.
+The three Research and six Social cards that make them even are listed under
+[the cards that are not on the printed sheet](#the-cards-that-are-not-on-the-printed-sheet).
+
+The ten Changing World cards are shuffled in, each into the deck named on its
+own card, so the printed back and the deck it is dealt from always agree.
+Nobody knows when one is about to turn up.
 
 Everybody starts with three cards, one from each deck.
 
@@ -115,9 +119,10 @@ nothing with you at all.
 
 ## Changing World cards
 
-There are nine of them, three in each deck. Drawing one is not your draw for the
-turn. It happens to the whole table, and then **you draw again** and your turn
-carries on as normal.
+There are ten of them. Drawing one is not your draw for the turn. It happens to
+the whole table, and then **you draw again** and your turn carries on as normal.
+The one exception is Winner's Dilemma, which goes into your hand instead and
+waits there.
 
 Seven of them happen and are gone.
 
@@ -125,7 +130,7 @@ Seven of them happen and are gone.
 | --- | --- | --- |
 | **AI Homework** | Class | Every player discards one class card. Anybody holding no class card is simply skipped. |
 | **AI Advances** | Class | Every unfinished project is swept away and replaced. The cards already in them go to the discard piles. |
-| **Career Fair** | Research | Trade day. Every player may swap one card with the player across from them. Either side can decline, and then that pair does not trade. |
+| **Career Fair** | Research | Trade day. Every player swaps one card with the player across from them. Nobody may sit it out. The only player who hands nothing over is one holding no card that can be traded. |
 | **Patent Acquired** | Research | Whoever drew it picks one unfinished project to send back to the start. The project across the table from it goes back too. |
 | **Campus Festival** | Social | Every player draws two social cards. |
 | **COVID** | Social | Anyone holding a social card sits out their next turn. |
@@ -146,6 +151,19 @@ and that project is finished outright whatever it was still short of. Anybody at
 the table can feed either card, so one of them being nearly full is a reason to
 hurry.
 
+One of them goes nowhere. It goes into your hand.
+
+| Card | Deck | What happens |
+| --- | --- | --- |
+| **Winner's Dilemma** | Class | You may end the game and win, at any point on any of your turns, by playing it. You win because you used AI, not because of your skill or strategy. Or you may keep it and never play it. |
+
+Winner's Dilemma is the only Changing World card that is not resolved the moment
+it is drawn. It goes straight into the hand of whoever drew it and nobody else is
+told, so from the outside it looks like an ordinary draw. It cannot be put into a
+project, it cannot be traded away at a Career Fair, and AI Homework cannot make
+you discard it. Playing it ends the game then and there. The person who plays it
+reads the card out to the table first, which is the part the card is really for.
+
 For the cards that ask something of everybody, the app waits for all four
 answers, not just the player whose turn it is, so the whole table is doing
 something at once.
@@ -159,8 +177,37 @@ Most cards are just numbers. Five are not.
 | **Writer's block** | Research | Skip your next turn. It is worth nothing, so it is thrown away as soon as it is read. |
 | **Go through a breakup** | Social | Skip your next turn. Also worth nothing. |
 | **Bail on a hangout to do work** | Research | Discard one social card of your choice. If you have no social card, nothing happens. |
-| **Stay up too late and sleep through class** | Social | Discard a class card of your choice. If you have none in hand, the next class card you draw goes straight to the discard pile instead. It is worth 2 EQ and 2 FQ, so it is a good card with a bill attached. |
+| **Stay up too late and sleep through class** | Social | Discard a class card of your choice. If you have none in hand, nothing happens at all: the card bites the hand you are holding or it does not bite. It is worth 2 EQ and 2 FQ, so when it does bite it is a good card with a bill attached. |
 | **Get distracted**, **Sit at your computer but get distracted**, **Someone in the library isn't using headphones & you can't focus** | Research | Worth nothing at all. Drawn, read, thrown away. That was your draw. |
+
+## The cards that are not on the printed sheet
+
+Kate's printed sheet has eighteen Class cards, fifteen Research and twelve
+Social. Nine cards were written afterwards, to bring all three decks to
+eighteen and to put EQ and FQ into the game, which the balance runs had been
+saying for a while was what the decks were short of. They are ordinary
+experience cards: numbers, no rule text, nothing new for the engine to learn.
+
+| Card | Deck | IQ | EQ | FQ |
+| --- | --- | --- | --- | --- |
+| Go to office hours | Research | 2 | 1 | 0 |
+| Your paper comes back covered in notes | Research | 3 | 0 | 1 |
+| Explain your research to your family | Research | 1 | 2 | 1 |
+| Call home | Social | 0 | 2 | 1 |
+| Sit with a friend who is having a hard week | Social | 0 | 3 | 1 |
+| Say yes to something that scares you | Social | 1 | 2 | 2 |
+| Cook a big meal for your whole floor | Social | 0 | 2 | 3 |
+| Homesick on a Sunday | Social | 0 | 2 | 0 |
+| Watch the sunrise with your friends | Social | 0 | 1 | 3 |
+
+What they did to the game is in [docs/balance.md](balance.md), and it is not
+small: on Kate's own project numbers with reshuffling on, the share of games
+that reach three stars went from 45 per cent to 99 per cent, and EQ stopped
+being the thing projects were waiting on.
+
+They are not on Kate's sheet, so `npm run print` writes them, along with the
+Changing World cards, as `3Q-print-cards.pdf`: fronts and backs, at the same
+63.5 by 75.5mm as her cards, nine to a sheet.
 
 ## How the game ends
 
@@ -213,21 +260,26 @@ project, to the player who turns it in. Turning the setting off goes back to a
 star for each neighbour, which is what the rules doc started from, and then "one
 winner, not two" decides a win reached by two people at once.
 
-**What should projects cost?** This is the one the app can really help with.
-Four size settings ship, and the simulator plays hundreds of games at each so
-you can argue from numbers. See [docs/balance.md](balance.md). The short answer
-is that Kate's numbers as written almost never finish, and "Kate's numbers,
-balanced mix" fixes it while leaving her IQ values exactly alone.
+**What should projects cost?** Exactly what Kate wrote, as it turns out. Four
+size settings ship and the simulator plays hundreds of games at each, so you
+can argue from numbers. See [docs/balance.md](balance.md). Her numbers used to
+finish almost no games; with the nine new experience cards in the decks they
+finish 99 in 100, so the smaller settings are now a choice about how long an
+evening you want rather than a repair. Thirteen rounds at her numbers against
+nine at 80 per cent.
 
-**Is EQ too hard to get?** Yes, and the "easier EQ" setting lets you play that
-hunch. But the simulator says the hunch is only half right: halving EQ on its own
-still only finishes about one game in five, because FQ is short too. This one is
-answered more completely than the doc expected.
+**Is EQ too hard to get?** It was, and it is not any more. The "easier EQ"
+setting is still there, but the six new Social cards did the job on the supply
+side instead. In the games that finish, the stat a project is still waiting on
+at the end is now FQ about 60 per cent of the time and EQ about 5. If anything
+is too hard to get today it is FQ.
 
-**Is winning together too easy?** Measured rather than argued. Shared wins
-happen in most finished games at every setting the simulator tried. Whether that
-is too easy is a taste question the numbers cannot settle, but at least you now
-know how often it happens, and "one winner, not two" is there if you decide it is.
+**Is winning together too easy?** Not a live question while the star goes to
+whoever turns a project in, which is the default: one project hands out one
+star, so two people cannot cross their third star on the same project and the
+simulator records no shared wins at all. Turn that setting off and both
+neighbours take a star again, shared wins come back, and "one winner, not two"
+is there to break them if you decide they are too easy.
 
 ### Still open, and not something a setting can answer
 
@@ -236,9 +288,10 @@ is baked into the board and into the code, because it is what makes the two
 partnerships pull against each other. Changing it would be a real rewrite, not a
 setting.
 
-**How many Changing World cards should there be?** Nine ship, three to a deck,
-which is every card on the team's list. Three in each deck is a choice the app
-made so that the printed packs are even; nothing says it has to stay that way.
+**How many Changing World cards should there be?** Ten ship: the nine on the
+team's list, four Class, three Research and three Social, plus Winner's
+Dilemma. How they are split between the decks is a choice the app made; nothing
+says it has to stay that way.
 Adding another is a matter of adding it to `data/changing-world-cards.json`, and
 the engine will shuffle it into the deck it names and play it, as long as it uses
 an effect the engine already knows: everyone draws, everyone discards, trade
@@ -249,10 +302,13 @@ kind of effect needs code.
 **The goal cards idea.** Not built. Nothing in the app points towards it yet, so
 this one is still entirely yours.
 
-**Should there be a fourth deck?** Not built, but the balance numbers say
-exactly where a fourth deck would earn its place. The decks hand out 61 percent
-IQ, 15 percent EQ and 24 percent FQ, while the projects want roughly a third of
-each. A fourth deck heavy in EQ and FQ would close that gap without shrinking a
-single project. So would simply adding EQ and FQ to the experience cards that
-already exist. Either is a better fix than making projects smaller, and the app
-cannot choose for you.
+**Should there be a fourth deck?** Probably not any more, and the numbers are
+the reason. The question came from the gap between what the decks handed out
+and what the projects asked for: 61 per cent IQ, 15 per cent EQ and 24 per cent
+FQ against projects wanting roughly a third of each. The nine new experience
+cards closed most of it without a fourth deck and without shrinking a single
+project. The decks now hand out 51 per cent IQ, 22 per cent EQ and 27 per cent
+FQ, and on Kate's own numbers with reshuffling on, 99 games in 100 reach three
+stars where 45 did before. IQ is still the one in surplus. If you want to close
+the rest of the gap, more EQ and FQ on the cards that already exist is the
+cheaper move, and a fourth deck is still the bigger one.

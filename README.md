@@ -165,14 +165,16 @@ node tools/simulate.js --csv runs.csv
 ```
 
 **What the numbers say is written up in [docs/balance.md](docs/balance.md).**
-The short version is that Kate's numbers as written finish about one game in
-ten, because the decks hand out far more IQ than EQ or FQ while the projects ask
-for a roughly even split. That file has the tables, the settings that fix it,
-and which flags of the simulator work today.
+The short version used to be that Kate's numbers as written finish about one
+game in ten, because the decks hand out far more IQ than EQ or FQ while the
+projects ask for a roughly even split. The nine experience cards added after
+her printed sheet closed most of that gap: on her own numbers with reshuffling
+on, 99 games in 100 now reach three stars, where 45 did before. That file has
+the tables, the settings, and which flags of the simulator work today.
 
 ## The tests
 
-Sixty five tests cover the rules engine. They need no server and no browser.
+Ninety two tests cover the rules engine. They need no server and no browser.
 
 ```sh
 node --test
@@ -236,6 +238,30 @@ If Kate can export blank frames with no words printed on them straight out of
 Canva, those are better than anything this script can produce. See
 [docs/art.md](docs/art.md) for how to drop them in.
 
+## Printing the cards you cannot buy
+
+Kate's printed sheet (`art-source/3Q_all_cards.pdf`) is the board, the backs,
+the projects and sixty two experience cards. Two sets of cards are not on it:
+the ten Changing World cards, and the nine experience cards written afterwards
+to bring the three decks to eighteen each. This writes those nineteen.
+
+```sh
+npm run print
+```
+
+It needs Playwright on the machine, which is the one thing in this project that
+wants something installed, and it writes `3Q-print-cards.pdf` at the repository
+root. The file is not committed, because it is built from what is.
+
+Nine cards to an A4 sheet at 63.5 by 75.5mm, which is the size Kate's cards
+come out at. Every sheet of fronts is followed by its sheet of backs, so:
+
+* print **on both sides**, **flipped on the long edge**, at **100 per cent**
+* let the printer scale to fit and the cards come out the wrong size
+* flip on the short edge and every back lands upside down
+* cut straight across on the ticks in the margin; the cards butt together, so
+  one cut takes the edge off two of them and both sides come apart at once
+
 ## Publish the website
 
 Three steps, in this order. The date on the menu is written by hand rather than
@@ -269,7 +295,8 @@ tools/
   stamp-build.js   writes the build date onto the menu footer
   build-site.js    builds site/, the website published on GitHub Pages
   build-artifact.js  builds the page published on claude.ai
-  print/           the printable sheet of Changing World cards
+  print/           the printable sheet: the Changing World cards and the nine
+                   experience cards that are not on Kate's sheet
   art/             the pipeline that turns Kate's PDF into client/art
 test/              the tests for the rules engine
 docs/              these documents

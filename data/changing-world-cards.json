@@ -7,7 +7,7 @@
       "title": "Career Fair",
       "deck": "research",
       "blurb": "Everyone has something someone else needs.",
-      "instruction": "Trade day. Each player may swap one card with the player across from them.",
+      "instruction": "Trade day. Every player swaps one card with the player across from them. Nobody may sit it out.",
       "effect": {
         "kind": "tradeAcross"
       }
@@ -103,8 +103,17 @@
         "deck": "research",
         "count": 3
       }
+    },
+    {
+      "id": "winners-dilemma",
+      "title": "Winner's Dilemma",
+      "deck": "class",
+      "blurb": "The game, handed to you. The question is whether you take it.",
+      "instruction": "You now have the opportunity to win the game by using AI. If you play this card the game ends immediately and you win. You win because you used AI, not because of your skill or strategy. The choice is yours. If you choose to play it, read the card aloud to the group. If you do not want to play it, just hold onto it for the rest of the game.",
+      "effect": { "kind": "keepToWin" }
     }
   ],
   "_deck": "Which experience deck each card is shuffled into. Fixed, not random: a printed card has one back and so lives in one deck for good, and the digital game has to match it or the two versions are different games. Kate's note on the call was three for each category; the grouping is by what each card's effect is about and is the team's to change.",
+  "_keepToWin": "A 'keepToWin' effect does not settle when the card is drawn either, and it does not go on the table. It goes into the hand of whoever drew it, privately, and counts as their draw for that turn. On any later turn of theirs they may play it, and the game ends there and then with them as the winner. They may also never play it, which is the point of the card. Nobody can make them discard it or trade it away.",
   "_standing": "A 'standing' effect does not settle when the card is drawn. The card goes onto the table and stays there, and players put cards on it on their own turns. Whoever puts the card on it that completes the set uses it to finish a project at once and takes the star alone, whatever the credit rule says. 'matching' means the cards have to be the same subject, which for a class card is its title."
 }

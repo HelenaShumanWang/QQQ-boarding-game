@@ -131,7 +131,7 @@ function menu() {
     + 'The artwork is original. Please keep this link and the art inside the team.'));
   // Written by tools/stamp-build.js. This menu is built here rather than from
   // the page's template, so the date has to be written here too.
-  foot.append(el('span', 'build', 'Built 2 December 2026'));
+  foot.append(el('span', 'build', 'Built 3 December 2026'));
   screen.append(foot);
 
   root.replaceChildren(screen);
@@ -276,7 +276,24 @@ function whoShouldAct(state) {
   return state.turn.seat;
 }
 
-function queueBots() {
+/**
+ * How long the board waits before the next bot move.
+ *
+ * The pause goes after a move rather than before it, so what you are waiting
+ * through is the thing you just watched happen. Two seconds is a long time to
+ * sit on an empty beat, so a move that changed nothing you can see, such as a
+ * bot ending its turn, is not given one.
+ */
+const WATCH = 2000;
+const BEAT = 650;
+const WORTH_WATCHING = new Set(['cardDrawn', 'committed', 'projectFinished', 'traded',
+  'projectReset', 'cardGiven', 'placedOnStanding', 'standingOpened', 'worldDrawn',
+  'cardDiscarded', 'skipQueued', 'turnSkipped']);
+function pauseAfter(events) {
+  return (events ?? []).some((event) => WORTH_WATCHING.has(event.type)) ? WATCH : BEAT;
+}
+
+function queueBots(wait = BEAT) {
   clearTimeout(botTimer);
   if (!local || local.state.over) return;
   const seat = whoShouldAct(local.state);
@@ -298,8 +315,8 @@ function queueBots() {
       return;
     }
     paint(events);
-    queueBots();
-  }, 800);
+    queueBots(pauseAfter(events));
+  }, wait);
 }
 
 function tutorial() {

@@ -164,6 +164,23 @@ export function worldCard(data, cardId, options = {}) {
   node.querySelector('.card-title').textContent = card.title;
   node.querySelector('.card-note').textContent = card.instruction;
   node.setAttribute('aria-label', `Changing World card. ${card.title}. ${card.instruction}`);
+  // A Changing World card's rule runs from one line on Campus Festival to a
+  // whole paragraph on Winner's Dilemma, and the card is the same size
+  // either way. The words are the card, so the type and the drawing give way
+  // to them rather than the other way round. Only in the big view: the small
+  // one never shows a drawing and the words already have the whole face.
+  if (options.big) {
+    const chars = card.instruction.length;
+    if (chars > 200) {
+      node.querySelector('.card-art')?.remove();
+      node.style.setProperty('--text-floor', '9%');
+      node.style.setProperty('--note-size', '5.6cqw');
+    } else if (chars > 78) {
+      node.style.setProperty('--art-floor', '30%');
+      node.style.setProperty('--text-floor', '47%');
+      node.style.setProperty('--note-size', '6.2cqw');
+    }
+  }
   return node;
 }
 
