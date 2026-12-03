@@ -165,16 +165,16 @@ node tools/simulate.js --csv runs.csv
 ```
 
 **What the numbers say is written up in [docs/balance.md](docs/balance.md).**
-The short version used to be that Kate's numbers as written finish about one
-game in ten, because the decks hand out far more IQ than EQ or FQ while the
-projects ask for a roughly even split. The nine experience cards added after
+The short version used to be that Kate's numbers as written finish fewer than
+half their games, because the decks hand out far more IQ than EQ or FQ while
+the projects ask for a roughly even split. The nine experience cards added after
 her printed sheet closed most of that gap: on her own numbers with reshuffling
 on, 99 games in 100 now reach three stars, where 45 did before. That file has
 the tables, the settings, and which flags of the simulator work today.
 
 ## The tests
 
-Ninety two tests cover the rules engine. They need no server and no browser.
+Ninety three tests cover the rules engine. They need no server and no browser.
 
 ```sh
 node --test
@@ -247,10 +247,16 @@ to bring the three decks to eighteen each. This writes those nineteen.
 
 ```sh
 npm run print        # all nineteen, as 3Q-print-cards.pdf
-npm run print:new    # only the nine new experience cards and Winner's Dilemma,
-                     # as 3Q-new-cards.pdf, for a table that already has the
-                     # Changing World cards printed
+npm run print:new    # only what a table with the older sheet still needs:
+                     # the nine new experience cards, Winner's Dilemma, and
+                     # Career Fair, whose wording changed. 3Q-new-cards.pdf
 ```
+
+`print:new` is for a table that printed the Changing World cards before these
+changes. It carries Career Fair because the old sheet says a player **may**
+swap and the rule is that they **must**, which is a different game, so that
+card has to be cut again. Any other card whose wording changes later goes in
+the `REPRINT` set at the top of `tools/print/cards.js`.
 
 It needs Playwright on the machine, which is the one thing in this project that
 wants something installed, and it writes the PDF at the repository root.
@@ -261,7 +267,10 @@ come out at, measured off page 4 of her file. The type is measured off her
 cards too: titles at 4.95mm and the IQ, EQ and FQ at 4.8mm on one line, which
 comes out the same height on the page as her own printing. A title too long
 for that size is stepped down until it fits, by the browser that is laying it
-out, and the tool says which cards that happened to.
+out, and the tool says which cards that happened to. Winner's Dilemma, whose
+rule is a paragraph read out to the table, goes the other way: it drops its
+drawing and the same pass grows the rule to fill the face, up to 3.4mm, just
+under the card's own title.
 
 Every sheet of fronts is followed by its sheet of backs, so:
 

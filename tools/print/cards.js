@@ -93,6 +93,9 @@ const TICK = 3.5;                     // length of the crop marks
 const TITLE_MM = 4.95;
 const PIP_MM = 4.8;
 const TITLE_FLOOR_MM = 2.9;           // how small a very long title may go
+const RULE_START_MM = 2.6;            // where a long rule starts before it is fitted
+const RULE_MAX_MM = 3.4;              // and how large it may grow, under the title
+const RULE_FLOOR_MM = 1.8;            // and how small it may go
 
 const DECK_NAME = { class: 'Class', research: 'Research', social: 'Social' };
 
@@ -137,10 +140,28 @@ const newExperienceCards = Object.keys(DECK_NAME).flatMap((deck) =>
  * that gets its own fronts sheet and backs sheet, so a section never shares
  * a sheet with another and you can print one of them on its own.
  */
+/**
+ * The Changing World cards a player with Kate's printed sheet still has to
+ * cut out: the ones written since, and the ones whose wording changed on the
+ * sheet they already own. Career Fair is the second kind. Her copy says the
+ * swap is something a player may do, the rule says it is something they must
+ * do, and a table reading the old card plays a different game.
+ */
+const REPRINT = new Set(['trade-day']);   // the id Career Fair was first given
+for (const id of REPRINT) {
+  // An id that matches nothing would drop the card from the sheet without a
+  // word, and the ids do not all match the titles, so say so instead.
+  if (!world.cards.some((card) => card.id === id)) {
+    throw new Error(`REPRINT names ${id}, which is not a Changing World card`);
+  }
+}
+const worldCardsNotOnTheSheet = world.cards.filter(
+  (card) => card.effect?.kind === 'keepToWin' || REPRINT.has(card.id));
+
 const SECTIONS = ONLY_NEW
   ? [[
-    [...newExperienceCards, ...world.cards.filter((card) => card.effect?.kind === 'keepToWin')],
-    'The cards added after the printed set',
+    [...newExperienceCards, ...worldCardsNotOnTheSheet],
+    'The cards added or reworded after the printed set',
   ]]
   : [
     [world.cards, 'Changing World cards'],
@@ -166,7 +187,7 @@ function worldFace(card) {
   // the rule gets the whole face below the blurb, and the fitting pass in
   // the browser sets it as large as that space will take.
   const wordy = n > 280;
-  const z = wordy ? { rule: 2.6, line: 1.3, bottom: 6, art: 0, artTop: 0 }
+  const z = wordy ? { rule: RULE_START_MM, line: 1.3, bottom: 6, art: 0, artTop: 0 }
     : n > 160 ? { rule: 2.35, line: 1.25, bottom: 6, art: 32, artTop: 36 }
       : { rule: 2.6, line: 1.25, bottom: 8, art: 40, artTop: 38 };
   const vars = `--rule:${z.rule}mm; --line:${z.line}; --rule-bottom:${z.bottom}%;`
@@ -177,7 +198,7 @@ function worldFace(card) {
     <p class="title">${esc(card.title)}</p>
     <p class="blurb">${esc(card.blurb)}</p>
     ${art && !wordy ? `<img class="art" src="data:image/svg+xml;base64,${art}" alt="">` : ''}
-    <p class="rule">${esc(card.instruction)}</p>
+    <p class="rule"><span>${esc(card.instruction)}</span></p>
   </div>`;
 }
 
@@ -352,6 +373,11 @@ const page = `<!doctype html><meta charset="utf-8">
     top: 29%;
     display: flex; align-items: center; justify-content: center;
   }
+  /* Measured by the fitting pass. A block, not an inline run, because an
+     inline box reports the height of its font rather than of its lines, and
+     a flex item centred in its box overflows above the top edge where
+     scrollHeight cannot see it. */
+  .world .rule > span { display: block; }
 
   /* ---- an experience face ----
      Measured off page 4 of Kate's own file: her titles set at about 4.7mm and
@@ -410,7 +436,7 @@ await tab.waitForTimeout(700);
  * ones that overflow are stepped down until they fit. The browser is already
  * open and it is the thing that actually knows how wide the words came out.
  */
-const fitted = await tab.evaluate(({ start, floor }) => {
+const fitted = await tab.evaluate(({ start, floor, ruleStart, ruleMax, ruleFloor }) => {
   const shrunk = [];
   for (const title of document.querySelectorAll('.exp .title')) {
     let size = start;
@@ -420,16 +446,30 @@ const fitted = await tab.evaluate(({ start, floor }) => {
     }
     if (size < start) shrunk.push({ what: 'title', text: title.textContent.trim(), size });
   }
+  // A long rule gets the whole face below the blurb, so the size it ships
+  // with is a starting guess and usually a small one. Grow it until the words
+  // no longer fit the box, then step back to the last size that did. Growing
+  // first is the half that was missing: without it the card was set at
+  // whatever the guess happened to be and the rest of the face stayed empty.
   for (const rule of document.querySelectorAll('.world.wordy .rule')) {
-    let size = 2.6;
-    while (rule.scrollHeight > rule.clientHeight + 1 && size > 1.8) {
+    const text = rule.firstElementChild;
+    const fits = () => text.offsetHeight <= rule.clientHeight + 1;
+    let size = ruleStart;
+    while (fits() && size < ruleMax) {
+      size = Math.round((size + 0.05) * 20) / 20;
+      rule.style.fontSize = `${size}mm`;
+    }
+    while (!fits() && size > ruleFloor) {
       size = Math.round((size - 0.05) * 20) / 20;
       rule.style.fontSize = `${size}mm`;
     }
     shrunk.push({ what: 'rule', text: rule.closest('.face').querySelector('.title').textContent.trim(), size });
   }
   return shrunk;
-}, { start: TITLE_MM, floor: TITLE_FLOOR_MM });
+}, {
+  start: TITLE_MM, floor: TITLE_FLOOR_MM,
+  ruleStart: RULE_START_MM, ruleMax: RULE_MAX_MM, ruleFloor: RULE_FLOOR_MM,
+});
 await tab.waitForTimeout(200);
 
 const pdf = await tab.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
