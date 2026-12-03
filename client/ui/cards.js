@@ -169,16 +169,35 @@ export function worldCard(data, cardId, options = {}) {
   // either way. The words are the card, so the type and the drawing give way
   // to them rather than the other way round. Only in the big view: the small
   // one never shows a drawing and the words already have the whole face.
+  //
+  // The rule leaves the block it shares with the title and takes a box of
+  // its own in the lower half, which is where the printed card puts it. Kept
+  // in that block the two were centred together in the top third and the
+  // bottom half of the card stayed empty, which is what held the type down
+  // to about three fifths of the title. In its own box it sets at nearly the
+  // same size as the title, as it does on the printed sheet.
   if (options.big) {
     const chars = card.instruction.length;
+    const rule = node.querySelector('.card-note');
+    rule.classList.add('world-rule');
+    node.append(rule);
+    //
+    // The printed sheet fits its type in the browser that lays it out, which
+    // this cannot do: the card is measured only once the caller has put it on
+    // the page. So the sizes are the ones that fit, found by rendering all
+    // ten and stepping each up until it overflowed. The worst card in each
+    // band sets that band's size, so a longer rule written later is the case
+    // to check: tools/print/cards.js prints the same text and will say if it
+    // has outgrown this.
+    node.style.setProperty('--art-floor', '52%');
     if (chars > 200) {
       node.querySelector('.card-art')?.remove();
-      node.style.setProperty('--text-floor', '9%');
-      node.style.setProperty('--note-size', '5.6cqw');
-    } else if (chars > 78) {
-      node.style.setProperty('--art-floor', '30%');
-      node.style.setProperty('--text-floor', '47%');
-      node.style.setProperty('--note-size', '6.2cqw');
+      node.style.setProperty('--rule-top', '40%');
+      node.style.setProperty('--note-size', '5.8cqw');
+    } else if (chars > 85) {
+      node.style.setProperty('--note-size', '7.2cqw');
+    } else {
+      node.style.setProperty('--note-size', '9.8cqw');
     }
   }
   return node;
