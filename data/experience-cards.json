@@ -1,6 +1,6 @@
 {
   "_source": "3Q Rules doc, Experience Cards tab, cross checked against Kate's printed sheet (art-source/3Q_all_cards.pdf).",
-  "_note": "The first 18 Class, 15 Research and 12 Social cards say exactly the words on the printed sheet. Research 16 to 18 and Social 13 to 18 were written for this version to even the three decks at 18 each and to put more EQ and FQ into the decks, which is what the balance runs said the game was short of. They are not on the printed sheet, so tools/print/new-cards.js prints them. Change a number here and the card changes in the app and in that sheet.",
+  "_note": "The first 18 Class, 15 Research and 12 Social cards say exactly the words on the printed sheet. Research 16 to 18 and Social 13 to 18 were written for this version to even the three decks at 18 each and to put more EQ and FQ into the decks, which is what the balance runs said the game was short of. They are not on the printed sheet, so `npm run print:new` prints them. Change a number here and the card changes in the app and in that sheet.",
   "decks": {
     "class": {
       "name": "Class",
