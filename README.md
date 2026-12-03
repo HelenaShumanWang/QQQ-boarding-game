@@ -169,8 +169,8 @@ The short version is that it took two changes. The decks used to hand out far
 more IQ than EQ or FQ while the projects asked for a roughly even split, and
 fewer than half the games finished. The nine experience cards added after the
 printed sheet closed most of that gap and took it to 99 games in 100, though
-a game still ran thirteen rounds. One point then came off every number on
-every project card, and now every game finishes in about ten. That file has
+a game still ran thirteen rounds. Two points then came off every number on
+every project card, and now every game finishes in about nine. That file has
 the tables, the settings, and which flags of the simulator work today.
 
 ## The tests

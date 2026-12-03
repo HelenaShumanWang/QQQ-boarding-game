@@ -1,6 +1,6 @@
 # Does 3Q finish?
 
-Short answer: yes, every time, in about ten rounds. At the numbers printed on
+Short answer: yes, every time, in about nine rounds. At the numbers printed on
 the project cards, with the discard piles shuffled back in, 200 games out of
 200 reach three stars.
 
@@ -10,8 +10,8 @@ in 100, and the reason was never that the game was too long. It was that the
 decks handed out one thing and the projects asked for another. Nine
 experience cards added to the Research and Social decks closed most of that
 gap and took it to 99 in 100, in thirteen rounds. Thirteen rounds was still
-long for four people round a table, so one point then came off every number
-on every project card, which took it to ten.
+long for four people round a table, so two points then came off every number
+on every project card, a point at a time, which took it to nine.
 
 Everything in the first two sections is arithmetic on the data files.
 Everything in the tables is measured by playing the shipped rules with the bot
@@ -34,29 +34,32 @@ the average of one project:
 
 | | IQ | EQ | FQ |
 | --- | --- | --- | --- |
-| **One project asks for, on average** | 6.8 | 4.3 | 6.7 |
-| **as a share** | 38% | 24% | 38% |
-| *before a point came off every number* | *7.8* | *5.3* | *7.7* |
+| **One project asks for, on average** | 5.8 | 3.3 | 5.7 |
+| **as a share** | 40% | 22% | 38% |
+| *after the first point came off* | *6.8* | *4.3* | *6.7* |
+| *as the set was first printed* | *7.8* | *5.3* | *7.7* |
 
-Taking one point off each number is the whole of the second change. It leaves
-each card's shape alone, so a project that leaned on IQ still does, and it
-takes the average project from 20.8 points to 17.8.
+Taking two points off each number, a point at a time, is the whole of the
+second change. It leaves each card's shape alone, so a project that leaned on
+IQ still does, and it takes the average project from 20.8 points to 14.8. The
+smallest number left on any card is two, so no stat comes free.
 
 Divide the supply by what one project asks for, and you get how many projects'
 worth of each stat exist in the whole game:
 
 | | IQ | EQ | FQ |
 | --- | --- | --- | --- |
-| **Projects the deck can cover, now** | 10.3 | 7.0 | 5.5 |
-| *with the old project numbers* | *8.9* | *5.7* | *4.8* |
+| **Projects the deck can cover, now** | 12.0 | 9.2 | 6.5 |
+| *after the first point came off* | *10.3* | *7.0* | *5.5* |
+| *with the project numbers as printed* | *8.9* | *5.7* | *4.8* |
 | *and before the nine new cards too* | *8.0* | *2.9* | *3.3* |
 
 That is the whole fix. A player needs **three** finished projects to win and
 four players draw from the same three decks, so twelve finished projects is the
 most a game can want. There used to be enough EQ in the entire box for about
 three of them and enough FQ for about three, and the table ran dry long before
-anybody got near three stars. EQ is now up to seven projects' worth and FQ to
-five and a half, and games finish.
+anybody got near three stars. EQ is now up to nine projects' worth and FQ to
+six and a half, and games finish.
 
 The nine cards that did it are listed in
 [docs/rules.md](rules.md#the-cards-that-are-not-on-the-printed-sheet). They are
@@ -89,23 +92,24 @@ whoever put the last card in.
 
 | setting | reshuffle | ended | median rounds | median projects | last stat waited on (IQ/EQ/FQ) |
 | --- | --- | --- | --- | --- | --- |
-| **as printed** | **on** | **100%** | **10** | **6** | 35% / 4% / 61% |
-| all at 80% | on | 100% | 8 | 6 | 34% / 5% / 61% |
-| all at 70% | on | 100% | 7 | 6 | 37% / 10% / 53% |
-| all at 60% (the short game) | on | 100% | 6 | 7 | 32% / 8% / 60% |
-| all at 50% | on | 100% | 5 | 7 | 35% / 13% / 53% |
-| EQ halved only | on | 100% | 10 | 6 | 26% / 1% / 74% |
-| EQ halved and FQ at 60% | on | 100% | 8 | 6 | 60% / 5% / 34% |
-| EQ at 35% and FQ at 40% | on | 100% | 7 | 6 | 80% / 6% / 14% |
-| as printed | off | 7% | 8 | 3.5 | 36% / 7% / 57% |
-| all at 60% (the short game) | off | 50% | 6 | 6 | 29% / 11% / 61% |
+| **as printed** | **on** | **100%** | **9** | **6** | 33% / 3% / 64% |
+| all at 80% | on | 100% | 6 | 6 | 34% / 6% / 60% |
+| all at 70% | on | 100% | 6 | 7 | 33% / 5% / 61% |
+| all at 60% (the short game) | on | 100% | 5 | 7 | 31% / 8% / 60% |
+| all at 50% | on | 100% | 4 | 7 | 33% / 7% / 60% |
+| EQ halved only | on | 100% | 8 | 6 | 26% / 0% / 74% |
+| EQ halved and FQ at 60% | on | 100% | 6 | 7 | 59% / 4% / 37% |
+| EQ at 35% and FQ at 40% | on | 100% | 6 | 6 | 78% / 4% / 18% |
+| as printed | off | 17% | 8 | 5 | 32% / 6% / 62% |
+| all at 60% (the short game) | off | 72% | 5 | 6 | 31% / 7% / 62% |
 
 That is the output of `node tools/simulate.js --games 200`, which prints
 exactly these rows.
 
-For comparison, the same sweep at the old project numbers: the printed row
-with the reshuffle on ended 99% of the time in 13 rounds, and 3% with the
-reshuffle off. And before the nine experience cards existed as well: 45% with
+For comparison, the same sweep one point ago: the printed row with the
+reshuffle on ended 100% of the time in 10 rounds, and 7% with the reshuffle
+off. At the numbers the set was first printed with: 99% in 13 rounds, and 3%
+without the reshuffle. And before the nine experience cards existed as well: 45% with
 the reshuffle on, 0% without it.
 
 How to read the columns:
@@ -141,22 +145,22 @@ should feel free to disagree.
 
 **Play the numbers on the cards.** Every setting below the top row is now a
 choice about length rather than a repair. The printed numbers finish every
-game in about ten rounds, which is an evening's play for four people and no
+game in about nine rounds, which is an evening's play for four people and no
 longer the marathon thirteen rounds was. If the table has somewhere to be, 80%
-takes it to eight, and the short game to six.
+takes it to six, and the short game to five.
 
 **Both fixes came from opposite ends, and the order mattered.** The nine
 experience cards fixed the supply: they are worth 7 IQ, 15 EQ and 12 FQ
 between them and they moved the printed row from 45% to 99%. That made the
-game finishable. Taking a point off every project number then fixed the
-length, 13 rounds to 10. Doing the second without the first would have been
+game finishable. Taking two points off every project number then fixed
+the length, 13 rounds to 9. Doing the second without the first would have been
 the wrong move: it would have papered over a deck that could not pay for the
 projects at any price.
 
 **FQ is the bottleneck now, not EQ.** In the games that finish, the stat a
-project was still waiting on at the end is FQ about 61% of the time and EQ
-about 4%. Taking a point off every number did not change that, because it
-took the point off every stat equally. The rules doc's original hunch that EQ was the whole problem is now
+project was still waiting on at the end is FQ about 64% of the time and EQ
+about 3%. Taking points off every number did not change that, because they
+came off every stat equally. The rules doc's original hunch that EQ was the whole problem is now
 not just half right, it is over. If anybody wants the game a little faster
 without touching the project cards, FQ on the experience cards is the lever,
 and the Class deck is where it is thinnest: eighteen cards carrying 7 FQ
