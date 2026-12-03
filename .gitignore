@@ -69,3 +69,4 @@ coverage/
 # it source. Anything you want to keep belongs in docs/.
 /*.png
 /3Q-print-cards.pdf
+/3Q-new-cards.pdf

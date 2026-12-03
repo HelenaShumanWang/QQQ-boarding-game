@@ -11,7 +11,7 @@
     "kate": {
       "label": "Full year",
       "scale": 1.0,
-      "blurb": "The projects exactly as first designed. The longest game by a distance, and most of the time nobody reaches three stars."
+      "blurb": "The projects exactly as first designed, and now the way to play. Since the decks were evened out at eighteen cards each, ninety nine games in a hundred reach three stars. The longest game by a distance, at about thirteen rounds."
     },
     "balanced": {
       "label": "Balanced",
@@ -20,7 +20,7 @@
         "eq": 0.5,
         "fq": 0.6
       },
-      "blurb": "The same big projects, asking for less EQ and FQ, which is closer to what the three decks actually hand out. Usually finishes in about seven rounds. A good first game."
+      "blurb": "The same big projects, asking for less EQ and FQ. Not a repair any more, just a shorter evening: about nine rounds instead of thirteen. A good first game if the table has somewhere to be."
     },
     "easier-eq": {
       "label": "Easy on EQ",
