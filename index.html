@@ -999,7 +999,19 @@ p { margin: 0; }
   from { opacity: 0; transform: scale(0.72) rotate(-7deg); }
   to { opacity: 1; transform: scale(1) rotate(0deg); }
 }
-.world-card .card .card-text { top: 22%; left: 14%; right: 14%; }
+.world-card .card .card-text { top: 13%; left: 14%; right: 14%; }
+/* In the big view the rule is lifted out of the block it shares with the
+   title and given the lower half of the card, the way the printed card does
+   it. It can then set at nearly the title's size instead of being shrunk to
+   fit beside it with half the card left empty below. */
+.world-card .card .world-rule {
+  position: absolute;
+  left: 13%; right: 13%;
+  top: var(--rule-top, 54%); bottom: 7%;
+  margin: 0;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center; text-wrap: pretty;
+}
 .world-card .card-title { color: #8a6a2f; }
 
 .winner-stars { display: flex; gap: 0.4rem; justify-content: center; }
