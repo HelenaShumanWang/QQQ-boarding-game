@@ -165,11 +165,12 @@ node tools/simulate.js --csv runs.csv
 ```
 
 **What the numbers say is written up in [docs/balance.md](docs/balance.md).**
-The short version used to be that Kate's numbers as written finish fewer than
-half their games, because the decks hand out far more IQ than EQ or FQ while
-the projects ask for a roughly even split. The nine experience cards added after
-her printed sheet closed most of that gap: on her own numbers with reshuffling
-on, 99 games in 100 now reach three stars, where 45 did before. That file has
+The short version is that it took two changes. The decks used to hand out far
+more IQ than EQ or FQ while the projects asked for a roughly even split, and
+fewer than half the games finished. The nine experience cards added after the
+printed sheet closed most of that gap and took it to 99 games in 100, though
+a game still ran thirteen rounds. One point then came off every number on
+every project card, and now every game finishes in about ten. That file has
 the tables, the settings, and which flags of the simulator work today.
 
 ## The tests
@@ -241,12 +242,14 @@ Canva, those are better than anything this script can produce. See
 ## Printing the cards you cannot buy
 
 Kate's printed sheet (`art-source/3Q_all_cards.pdf`) is the board, the backs,
-the projects and sixty two experience cards. Two sets of cards are not on it:
-the ten Changing World cards, and the nine experience cards written afterwards
-to bring the three decks to eighteen each. This writes those nineteen.
+the projects and sixty two experience cards. Three sets of cards have to be
+cut again: the ten Changing World cards, which were never on it; the nine
+experience cards written afterwards to bring the three decks to eighteen
+each; and all twelve project cards, because a point came off every number on
+every one of them and the sheet carries the old figures.
 
 ```sh
-npm run print        # all nineteen, as 3Q-print-cards.pdf
+npm run print        # all thirty one, as 3Q-print-cards.pdf
 npm run print:new    # only what a table with the older sheet still needs:
                      # the nine new experience cards, Winner's Dilemma, and
                      # Career Fair, whose wording changed. 3Q-new-cards.pdf
@@ -262,10 +265,12 @@ It needs Playwright on the machine, which is the one thing in this project that
 wants something installed, and it writes the PDF at the repository root.
 Neither file is committed, because both are built from what is.
 
-Nine cards to an A4 sheet at 63.5 by 75.5mm, which is the size Kate's cards
-come out at, measured off page 4 of her file. The type is measured off her
-cards too: titles at 4.95mm and the IQ, EQ and FQ at 4.8mm on one line, which
-comes out the same height on the page as her own printing. A title too long
+Nine cards to an A4 sheet. The experience and Changing World cards are 63.5 by
+75.5mm and the project cards are the other shape, 61.8 by 91.2mm, both measured
+off Kate's own file. The type is measured off her cards too: on an experience
+card, titles at 4.95mm and the IQ, EQ and FQ at 4.8mm on one line; on a project
+card, 6.7mm and 4.4mm, which is the bigger type her bigger card carries. Both
+come out the same height on the page as her own printing. A title too long
 for that size is stepped down until it fits, by the browser that is laying it
 out, and the tool says which cards that happened to. A Changing World card's rule goes the
 other way: it gets a box under a small drawing and the same pass grows the

@@ -68,22 +68,35 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ONLY_NEW = process.argv.includes('--new');
 const OUT = join(ROOT, ONLY_NEW ? '3Q-new-cards.pdf' : '3Q-print-cards.pdf');
 
-/* Kate's grid, measured off page 4 of her file at 72dpi: nine cards of
-   63.5 by 75.5mm, three across and three down, butted together so one cut
-   separates two cards. */
-const CARD_W = 63.5;
-const CARD_H = 75.5;
-const COLS = 3;
-const ROWS = 3;
-const PER_PAGE = COLS * ROWS;
-
 const PAGE_W = 210;
 const PAGE_H = 297;
-const GRID_W = CARD_W * COLS;
-const GRID_H = CARD_H * ROWS;
-const LEFT = (PAGE_W - GRID_W) / 2;
-const TOP = 40;                       // leaves a band at the top for the heading
 const TICK = 3.5;                     // length of the crop marks
+
+/**
+ * A grid of cards on a sheet, measured off Kate's own file rather than
+ * chosen. Her two kinds of card are different shapes, so there are two.
+ *
+ * @param {number} w card width in mm
+ * @param {number} h card height in mm
+ * @param {number} top where the first row starts, leaving a band for the heading
+ */
+const grid = (w, h, top) => ({
+  w, h, top, cols: 3, rows: 3, perPage: 9,
+  gridW: w * 3, gridH: h * 3, left: (PAGE_W - w * 3) / 2,
+});
+
+/* Nine cards of 63.5 by 75.5mm, measured off page 4 of her file at 72dpi,
+   three across and three down, butted together so one cut separates two. */
+const EXPERIENCE_GRID = grid(63.5, 75.5, 40);
+
+/* Her project cards are a different shape, 61.8 by 91.2mm, measured off page
+   2 the same way. Three rows of those are 274mm, so the heading band at the
+   top has to be a thin one or the third row falls off the page. */
+const PROJECT_GRID = grid(61.8, 91.2, 13);
+
+/* The experience grid is the common case, and the type sizes below are in
+   millimetres against its card. */
+const CARD_W = EXPERIENCE_GRID.w;
 
 /* Type sizes measured off Kate's own printed cards on page 4 of her file, by
    rendering them and comparing the height of a line of her text against the
@@ -97,6 +110,15 @@ const RULE_START_MM = 2.6;            // where a long rule starts before it is f
 const RULE_MAX_MM = 3.4;              // and how large it may grow, under the title
 const RULE_FLOOR_MM = 1.8;            // and how small it may go
 
+/* And the same measurement on her project cards, which are the other shape
+   and carry bigger type: a title line 4.57mm tall, a blurb of about 2.8mm
+   and the stat text 3.56mm, taken off page 2 of her file. The sizes below
+   are what reproduce those heights. */
+const PROJECT_TITLE_MM = 6.7;
+const PROJECT_BLURB_MM = 3.6;
+const PROJECT_PIP_MM = 4.4;
+const PROJECT_TITLE_FLOOR_MM = 4.2;
+
 const DECK_NAME = { class: 'Class', research: 'Research', social: 'Social' };
 
 const read = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
@@ -105,16 +127,18 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 const world = read('data/changing-world-cards.json');
 const experience = read('data/experience-cards.json');
+const projects = read('data/project-cards.json');
 const manifest = read('client/art/manifest.json');
 
 const frames = {
+  project: b64('client/art/frame-project.webp'),
   world: b64('client/art/frame-world.webp'),
   class: b64('client/art/frame-class.webp'),
   research: b64('client/art/frame-research.webp'),
   social: b64('client/art/frame-social.webp'),
 };
 const backs = Object.fromEntries(
-  Object.keys(DECK_NAME).map((d) => [d, b64(`client/art/back-${d}.webp`)]),
+  [...Object.keys(DECK_NAME), 'project'].map((d) => [d, b64(`client/art/back-${d}.webp`)]),
 );
 
 /** A card's drawing, or null where nobody has painted one yet. */
@@ -158,14 +182,21 @@ for (const id of REPRINT) {
 const worldCardsNotOnTheSheet = world.cards.filter(
   (card) => card.effect?.kind === 'keepToWin' || REPRINT.has(card.id));
 
+/* The project cards are on Kate's sheet, but at the old numbers. Every one
+   of them changed, so the printed set is wrong and all twelve have to be
+   cut again, whichever sheet a table already has. */
+const projectCards = projects.cards.map((card) => ({ ...card, deck: 'project' }));
+
 const SECTIONS = ONLY_NEW
-  ? [[
-    [...newExperienceCards, ...worldCardsNotOnTheSheet],
-    'The cards added or reworded after the printed set',
-  ]]
+  ? [
+    [[...newExperienceCards, ...worldCardsNotOnTheSheet],
+      'The cards added or reworded after the printed set', EXPERIENCE_GRID],
+    [projectCards, 'Project cards, at the new numbers', PROJECT_GRID],
+  ]
   : [
-    [world.cards, 'Changing World cards'],
-    [newExperienceCards, 'The nine experience cards added after the printed set'],
+    [world.cards, 'Changing World cards', EXPERIENCE_GRID],
+    [newExperienceCards, 'The nine experience cards added after the printed set', EXPERIENCE_GRID],
+    [projectCards, 'Project cards, at the new numbers', PROJECT_GRID],
   ];
 
 /**
@@ -212,6 +243,33 @@ function worldFace(card) {
 }
 
 /**
+ * One project card's face. A different shape from the rest, with its own
+ * frame, and a blurb under the title that the experience cards do not have.
+ * The three circles sit where the art manifest found them on Kate's frame,
+ * same as every other card, and the numbers read "8IQ" on one line as hers
+ * do. Her own printed card leaves the band between the blurb and the
+ * circles empty; the drawing goes there.
+ */
+function projectFace(card, g) {
+  const art = drawing((manifest.drawings ?? {})[card.id]);
+  const pips = (manifest.frames.project?.pips ?? []);
+  const numbers = ['iq', 'eq', 'fq'].map((stat, i) => {
+    const place = pips[i];
+    if (!place) return '';
+    return `<span class="pip" style="left:${(place.x * 100).toFixed(2)}%;
+      top:${(place.y * 100).toFixed(2)}%; --r:${(place.r * g.w * 2).toFixed(2)}mm">${
+      card[stat]}${stat.toUpperCase()}</span>`;
+  }).join('');
+  return `<div class="face project" style="
+      --frame:url('data:image/webp;base64,${frames.project}')">
+    <p class="title">${esc(card.title)}</p>
+    <p class="blurb">${esc(card.blurb)}</p>
+    ${art ? `<img class="proj-art" src="data:image/svg+xml;base64,${art}" alt="">` : ''}
+    ${numbers}
+  </div>`;
+}
+
+/**
  * One experience card's face: the deck's own frame, the title, and the three
  * numbers sat on the pigment circles Kate painted. The circles cannot move,
  * so where the numbers go comes from the art manifest, which found them by
@@ -250,17 +308,17 @@ const back = (card) =>
 /* ------------------------------------------------------------------- sheets */
 
 /** The crop marks: short ticks in the margin at every cut line. */
-const marks = () => {
+const marks = (g) => {
   const out = [];
-  for (let c = 0; c <= COLS; c++) {
-    const x = LEFT + c * CARD_W;
-    out.push(`<i class="tick v" style="left:${x}mm; top:${TOP - TICK - 1.5}mm"></i>`);
-    out.push(`<i class="tick v" style="left:${x}mm; top:${TOP + GRID_H + 1.5}mm"></i>`);
+  for (let c = 0; c <= g.cols; c++) {
+    const x = g.left + c * g.w;
+    out.push(`<i class="tick v" style="left:${x}mm; top:${g.top - TICK - 1.5}mm"></i>`);
+    out.push(`<i class="tick v" style="left:${x}mm; top:${g.top + g.gridH + 1.5}mm"></i>`);
   }
-  for (let r = 0; r <= ROWS; r++) {
-    const y = TOP + r * CARD_H;
-    out.push(`<i class="tick h" style="top:${y}mm; left:${LEFT - TICK - 1.5}mm"></i>`);
-    out.push(`<i class="tick h" style="top:${y}mm; left:${LEFT + GRID_W + 1.5}mm"></i>`);
+  for (let r = 0; r <= g.rows; r++) {
+    const y = g.top + r * g.h;
+    out.push(`<i class="tick h" style="top:${y}mm; left:${g.left - TICK - 1.5}mm"></i>`);
+    out.push(`<i class="tick h" style="top:${y}mm; left:${g.left + g.gridW + 1.5}mm"></i>`);
   }
   return out.join('');
 };
@@ -272,35 +330,37 @@ const marks = () => {
  * and flipped on its long edge turns over about the vertical line down the
  * middle. Get that wrong and every back is behind the wrong face.
  */
-function sheet(cards, kind, heading) {
+function sheet(cards, kind, heading, g) {
   const cells = [];
   for (let i = 0; i < cards.length; i++) {
-    const row = Math.floor(i / COLS);
-    const col = i % COLS;
-    const at = kind === 'backs' ? COLS - 1 - col : col;
-    const x = LEFT + at * CARD_W;
-    const y = TOP + row * CARD_H;
-    cells.push(`<div class="cell" style="left:${x}mm; top:${y}mm">`
-      + (kind === 'backs' ? back(cards[i]) : faceOf(cards[i]))
+    const row = Math.floor(i / g.cols);
+    const col = i % g.cols;
+    const at = kind === 'backs' ? g.cols - 1 - col : col;
+    const x = g.left + at * g.w;
+    const y = g.top + row * g.h;
+    cells.push(`<div class="cell" style="left:${x}mm; top:${y}mm;`
+      + ` width:${g.w}mm; height:${g.h}mm">`
+      + (kind === 'backs' ? back(cards[i]) : faceOf(cards[i], g))
       + `</div>`);
   }
-  return `<div class="sheet">
+  return `<div class="sheet" style="--heading-left:${g.left}mm">
     <p class="heading">${heading}</p>
-    ${marks()}${cells.join('')}
+    ${marks(g)}${cells.join('')}
   </div>`;
 }
 
-const faceOf = (card) => (card.instruction ? worldFace(card) : experienceFace(card));
+const faceOf = (card, g) => (card.deck === 'project' ? projectFace(card, g)
+  : card.instruction ? worldFace(card) : experienceFace(card));
 
 /** A run of cards becomes face sheet, back sheet, face sheet, back sheet. */
-function sheetsFor(cards, what) {
+function sheetsFor(cards, what, g) {
   const pages = [];
-  for (let i = 0; i < cards.length; i += PER_PAGE) pages.push(cards.slice(i, i + PER_PAGE));
+  for (let i = 0; i < cards.length; i += g.perPage) pages.push(cards.slice(i, i + g.perPage));
   return pages.flatMap((group, n) => {
     const which = pages.length > 1 ? ` ${n + 1} of ${pages.length}` : '';
     return [
-      sheet(group, 'faces', `${what}, fronts${which}. Print at 100%, on both sides, flipped on the long edge.`),
-      sheet(group, 'backs', `${what}, backs${which}. This is the other side of the sheet before it. Do not print it on its own.`),
+      sheet(group, 'faces', `${what}, fronts${which}. Print at 100%, on both sides, flipped on the long edge.`, g),
+      sheet(group, 'backs', `${what}, backs${which}. This is the other side of the sheet before it. Do not print it on its own.`, g),
     ];
   });
 }
@@ -325,7 +385,7 @@ const page = `<!doctype html><meta charset="utf-8">
   .sheet:last-of-type { break-after: auto; }
   .heading {
     position: absolute;
-    left: ${LEFT}mm; right: ${LEFT}mm; top: 14mm;
+    left: var(--heading-left, 10mm); right: var(--heading-left, 10mm); top: 2.5mm;
     margin: 0;
     font-size: 3.1mm;
     line-height: 1.35;
@@ -339,7 +399,7 @@ const page = `<!doctype html><meta charset="utf-8">
   .tick.v { width: 0.2mm; height: ${TICK}mm; }
   .tick.h { height: 0.2mm; width: ${TICK}mm; }
 
-  .cell { position: absolute; width: ${CARD_W}mm; height: ${CARD_H}mm; }
+  .cell { position: absolute; }
   .face {
     position: absolute; inset: 0;
     background: var(--frame) center / 100% 100% no-repeat;
@@ -387,6 +447,34 @@ const page = `<!doctype html><meta charset="utf-8">
      scrollHeight cannot see it. */
   .world .rule > span { display: block; }
 
+  /* ---- a project face ----
+     Her project card is the other shape and carries bigger type. The title
+     sits a third of the way down with the blurb under it, the circles are
+     where her frame paints them, and the band between is where the drawing
+     goes on a card she left empty. */
+  /* A box, not a line, so a title that runs to two lines has somewhere to
+     go and the fitting pass has something to fit it to. */
+  .project .title {
+    position: absolute; left: 9%; right: 9%; top: 22%;
+    height: 16%;
+    margin: 0; text-align: center;
+    display: flex; align-items: center; justify-content: center;
+    font-size: var(--title, ${PROJECT_TITLE_MM}mm); line-height: 1.15;
+    text-wrap: balance;
+  }
+  .project .blurb {
+    position: absolute; left: 11%; right: 11%; top: 39%;
+    margin: 0; text-align: center;
+    font-size: ${PROJECT_BLURB_MM}mm; line-height: 1.2;
+    font-style: italic; color: #5a4a42; text-wrap: balance;
+  }
+  .project .proj-art {
+    position: absolute; left: 50%; top: 58%;
+    transform: translate(-50%, -50%);
+    width: 20%; aspect-ratio: 1;
+  }
+  .project .pip { font-size: ${PROJECT_PIP_MM}mm; }
+
   /* ---- an experience face ----
      Measured off page 4 of Kate's own file: her titles set at about 4.7mm and
      her IQ, EQ and FQ at about 4.6mm on one line. These cards get shuffled in
@@ -427,7 +515,7 @@ const page = `<!doctype html><meta charset="utf-8">
      rather than push the words down. */
   .exp-art { top: 41%; width: 21%; }
 </style>
-${SECTIONS.flatMap(([cards, what]) => sheetsFor(cards, what)).join('')}`;
+${SECTIONS.flatMap(([cards, what, g]) => sheetsFor(cards, what, g)).join('')}`;
 
 const browser = await chromium.launch();
 const tab = await browser.newPage();
@@ -444,15 +532,19 @@ await tab.waitForTimeout(700);
  * ones that overflow are stepped down until they fit. The browser is already
  * open and it is the thing that actually knows how wide the words came out.
  */
-const fitted = await tab.evaluate(({ start, floor, ruleStart, ruleMax, ruleFloor }) => {
+const fitted = await tab.evaluate(({ start, floor, projectStart, projectFloor,
+  ruleStart, ruleMax, ruleFloor }) => {
   const shrunk = [];
-  for (const title of document.querySelectorAll('.exp .title')) {
-    let size = start;
-    while (title.scrollHeight > title.clientHeight + 1 && size > floor) {
-      size = Math.round((size - 0.05) * 20) / 20;
-      title.style.fontSize = `${size}mm`;
+  for (const [sel, from, down] of [['.exp .title', start, floor],
+    ['.project .title', projectStart, projectFloor]]) {
+    for (const title of document.querySelectorAll(sel)) {
+      let size = from;
+      while (title.scrollHeight > title.clientHeight + 1 && size > down) {
+        size = Math.round((size - 0.05) * 20) / 20;
+        title.style.fontSize = `${size}mm`;
+      }
+      if (size < from) shrunk.push({ what: 'title', text: title.textContent.trim(), size, from });
     }
-    if (size < start) shrunk.push({ what: 'title', text: title.textContent.trim(), size });
   }
   // A long rule gets the whole face below the blurb, so the size it ships
   // with is a starting guess and usually a small one. Grow it until the words
@@ -476,6 +568,7 @@ const fitted = await tab.evaluate(({ start, floor, ruleStart, ruleMax, ruleFloor
   return shrunk;
 }, {
   start: TITLE_MM, floor: TITLE_FLOOR_MM,
+  projectStart: PROJECT_TITLE_MM, projectFloor: PROJECT_TITLE_FLOOR_MM,
   ruleStart: RULE_START_MM, ruleMax: RULE_MAX_MM, ruleFloor: RULE_FLOOR_MM,
 });
 await tab.waitForTimeout(200);
@@ -484,16 +577,18 @@ const pdf = await tab.pdf({ format: 'A4', printBackground: true, preferCSSPageSi
 writeFileSync(OUT, pdf);
 await browser.close();
 
-const byDeck = (list) => Object.keys(DECK_NAME)
-  .map((d) => `${list.filter((c) => c.deck === d).length} ${d}`).join(', ');
-console.log(`wrote ${basename(OUT)} at ${CARD_W}x${CARD_H}mm, ${COLS} by ${ROWS} to a sheet`);
+const byDeck = (list) => [...Object.keys(DECK_NAME), 'project']
+  .map((d) => [list.filter((c) => c.deck === d).length, d])
+  .filter(([n]) => n > 0)
+  .map(([n, d]) => `${n} ${d}`).join(', ');
+console.log(`wrote ${basename(OUT)}, three by three to a sheet`);
 for (const [cards, what] of SECTIONS) {
   console.log(`  ${cards.length} ${what.toLowerCase()} (${byDeck(cards)})`);
 }
 const titles = fitted.filter((row) => row.what === 'title');
 if (titles.length) {
-  console.log(`  titles set below Kate's ${TITLE_MM}mm so the words would fit:`);
-  for (const row of titles) console.log(`    ${row.size}mm  ${row.text}`);
+  console.log('  titles set below the size Kate printed so the words would fit:');
+  for (const row of titles) console.log(`    ${row.size}mm, from ${row.from}mm  ${row.text}`);
 }
 for (const row of fitted.filter((f) => f.what === 'rule')) {
   console.log(`  ${row.text} set its rule at ${row.size}mm, as large as the face takes`);

@@ -159,9 +159,9 @@ function flag(name, fallback) {
  * the simulator in the repo.
  */
 const SWEEP = [
-  { label: "Kate's numbers", scale: 1.0, reshuffle: false },
+  { label: "as printed", scale: 1.0, reshuffle: false },
   { label: 'short game 60%', scale: 0.6, reshuffle: false },
-  { label: "Kate's numbers", scale: 1.0, reshuffle: true },
+  { label: "as printed", scale: 1.0, reshuffle: true },
   { label: 'all at 80%', scale: 0.8, reshuffle: true },
   { label: 'all at 70%', scale: 0.7, reshuffle: true },
   { label: 'short game 60%', scale: 0.6, reshuffle: true },

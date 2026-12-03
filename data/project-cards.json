@@ -1,18 +1,19 @@
 {
-  "_source": "3Q Rules doc, Project Cards tab. Kate's own sample card was 8 IQ, 6 EQ, 8 FQ and these are scaled to it.",
+  "_source": "3Q Rules doc, Project Cards tab. Kate's own sample card was 8 IQ, 6 EQ, 8 FQ and these were scaled to it.",
+  "_note": "One point came off every number on every card after the team found the game too long: a project asked for 20.8 points on average and now asks for 17.8. The shape of each card is unchanged, so a card that leaned on IQ still does. In the simulator this took a game at these numbers from 13 rounds to 10 and from 99 games in 100 finishing to 100. The cards on Kate's printed sheet carry the old numbers, so all twelve are reprinted by npm run print.",
   "_note": "These are the full size numbers. The short game setting multiplies them, it does not replace them.",
   "cards": [
-    { "id": "group-lab-report", "title": "Group Lab Report", "blurb": "Four people, one shared doc, due at midnight.", "iq": 8, "eq": 5, "fq": 7 },
-    { "id": "start-a-club", "title": "Start a Club", "blurb": "Posters, a group chat, and free pizza at the first meeting.", "iq": 6, "eq": 6, "fq": 8 },
-    { "id": "hackathon-app", "title": "Hackathon App", "blurb": "48 hours and one demo that almost works.", "iq": 9, "eq": 4, "fq": 8 },
-    { "id": "throw-a-dorm-party", "title": "Throw a Dorm Party", "blurb": "Snacks, a playlist, and a talk with the RA.", "iq": 6, "eq": 6, "fq": 9 },
-    { "id": "research-poster", "title": "Research Poster", "blurb": "Make the chart readable from across the room.", "iq": 9, "eq": 4, "fq": 7 },
-    { "id": "startup-pitch", "title": "Startup Pitch", "blurb": "Five minutes to sell your big idea.", "iq": 8, "eq": 6, "fq": 8 },
-    { "id": "senior-thesis", "title": "Senior Thesis", "blurb": "A year of work, one very long PDF.", "iq": 10, "eq": 4, "fq": 7 },
-    { "id": "student-film", "title": "Student Film", "blurb": "Write the script and convince your friends to act for free.", "iq": 7, "eq": 5, "fq": 9 },
-    { "id": "teach-a-workshop", "title": "Teach a Workshop", "blurb": "Explain your favorite topic to a room of strangers.", "iq": 8, "eq": 6, "fq": 6 },
-    { "id": "run-for-student-government", "title": "Run for Student Government", "blurb": "Posters, a speech, and every vote counts.", "iq": 7, "eq": 6, "fq": 7 },
-    { "id": "robot-competition", "title": "Robot Competition", "blurb": "It worked in the lab. Will it work on stage?", "iq": 9, "eq": 5, "fq": 7 },
-    { "id": "write-a-musical", "title": "Write a Musical", "blurb": "Songs, scenes, and endless rehearsals.", "iq": 7, "eq": 6, "fq": 9 }
+    { "id": "group-lab-report", "title": "Group Lab Report", "blurb": "Four people, one shared doc, due at midnight.", "iq": 7, "eq": 4, "fq": 6 },
+    { "id": "start-a-club", "title": "Start a Club", "blurb": "Posters, a group chat, and free pizza at the first meeting.", "iq": 5, "eq": 5, "fq": 7 },
+    { "id": "hackathon-app", "title": "Hackathon App", "blurb": "48 hours and one demo that almost works.", "iq": 8, "eq": 3, "fq": 7 },
+    { "id": "throw-a-dorm-party", "title": "Throw a Dorm Party", "blurb": "Snacks, a playlist, and a talk with the RA.", "iq": 5, "eq": 5, "fq": 8 },
+    { "id": "research-poster", "title": "Research Poster", "blurb": "Make the chart readable from across the room.", "iq": 8, "eq": 3, "fq": 6 },
+    { "id": "startup-pitch", "title": "Startup Pitch", "blurb": "Five minutes to sell your big idea.", "iq": 7, "eq": 5, "fq": 7 },
+    { "id": "senior-thesis", "title": "Senior Thesis", "blurb": "A year of work, one very long PDF.", "iq": 9, "eq": 3, "fq": 6 },
+    { "id": "student-film", "title": "Student Film", "blurb": "Write the script and convince your friends to act for free.", "iq": 6, "eq": 4, "fq": 8 },
+    { "id": "teach-a-workshop", "title": "Teach a Workshop", "blurb": "Explain your favorite topic to a room of strangers.", "iq": 7, "eq": 5, "fq": 5 },
+    { "id": "run-for-student-government", "title": "Run for Student Government", "blurb": "Posters, a speech, and every vote counts.", "iq": 6, "eq": 5, "fq": 6 },
+    { "id": "robot-competition", "title": "Robot Competition", "blurb": "It worked in the lab. Will it work on stage?", "iq": 8, "eq": 4, "fq": 6 },
+    { "id": "write-a-musical", "title": "Write a Musical", "blurb": "Songs, scenes, and endless rehearsals.", "iq": 6, "eq": 5, "fq": 8 }
   ]
 }
