@@ -1,0 +1,233 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="trade day"><title>trade day</title><defs><linearGradient id="rg56-cream" x1="0.05" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#fdf6ec" stop-opacity="0.426"/><stop offset="0.34" stop-color="#fdf6ec" stop-opacity="0.836"/><stop offset="0.62" stop-color="#fdf6ec" stop-opacity="0.525"/><stop offset="1" stop-color="#fdf6ec" stop-opacity="0.804"/></linearGradient><radialGradient id="rg56-cream-r" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#fdf6ec" stop-opacity="0.377"/><stop offset="0.58" stop-color="#fdf6ec" stop-opacity="0.689"/><stop offset="1" stop-color="#fdf6ec" stop-opacity="0.918"/></radialGradient><linearGradient id="rg56-paper" x1="0.05" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#f9f0d4" stop-opacity="0.416"/><stop offset="0.34" stop-color="#f9f0d4" stop-opacity="0.816"/><stop offset="0.62" stop-color="#f9f0d4" stop-opacity="0.512"/><stop offset="1" stop-color="#f9f0d4" stop-opacity="0.784"/></linearGradient><radialGradient id="rg56-paper-r" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#f9f0d4" stop-opacity="0.368"/><stop offset="0.58" stop-color="#f9f0d4" stop-opacity="0.672"/><stop offset="1" stop-color="#f9f0d4" stop-opacity="0.896"/></radialGradient><linearGradient id="rg56-green" x1="0.05" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#6fae6a" stop-opacity="0.302"/><stop offset="0.34" stop-color="#6fae6a" stop-opacity="0.592"/><stop offset="0.62" stop-color="#6fae6a" stop-opacity="0.371"/><stop offset="1" stop-color="#6fae6a" stop-opacity="0.568"/></linearGradient><radialGradient id="rg56-green-r" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#6fae6a" stop-opacity="0.267"/><stop offset="0.58" stop-color="#6fae6a" stop-opacity="0.487"/><stop offset="1" stop-color="#6fae6a" stop-opacity="0.650"/></radialGradient><linearGradient id="rg56-blue" x1="0.05" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#3f9cbb" stop-opacity="0.286"/><stop offset="0.34" stop-color="#3f9cbb" stop-opacity="0.561"/><stop offset="0.62" stop-color="#3f9cbb" stop-opacity="0.352"/><stop offset="1" stop-color="#3f9cbb" stop-opacity="0.539"/></linearGradient><radialGradient id="rg56-blue-r" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#3f9cbb" stop-opacity="0.253"/><stop offset="0.58" stop-color="#3f9cbb" stop-opacity="0.462"/><stop offset="1" stop-color="#3f9cbb" stop-opacity="0.616"/></radialGradient><linearGradient id="rg56-purple" x1="0.05" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#8268b8" stop-opacity="0.260"/><stop offset="0.34" stop-color="#8268b8" stop-opacity="0.510"/><stop offset="0.62" stop-color="#8268b8" stop-opacity="0.320"/><stop offset="1" stop-color="#8268b8" stop-opacity="0.490"/></linearGradient><radialGradient id="rg56-purple-r" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#8268b8" stop-opacity="0.230"/><stop offset="0.58" stop-color="#8268b8" stop-opacity="0.420"/><stop offset="1" stop-color="#8268b8" stop-opacity="0.560"/></radialGradient><linearGradient id="rg56-pink" x1="0.05" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#e4727c" stop-opacity="0.291"/><stop offset="0.34" stop-color="#e4727c" stop-opacity="0.571"/><stop offset="0.62" stop-color="#e4727c" stop-opacity="0.358"/><stop offset="1" stop-color="#e4727c" stop-opacity="0.549"/></linearGradient><radialGradient id="rg56-pink-r" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#e4727c" stop-opacity="0.258"/><stop offset="0.58" stop-color="#e4727c" stop-opacity="0.470"/><stop offset="1" stop-color="#e4727c" stop-opacity="0.627"/></radialGradient><linearGradient id="rg56-gold" x1="0.05" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#c89b54" stop-opacity="0.322"/><stop offset="0.34" stop-color="#c89b54" stop-opacity="0.632"/><stop offset="0.62" stop-color="#c89b54" stop-opacity="0.397"/><stop offset="1" stop-color="#c89b54" stop-opacity="0.608"/></linearGradient><radialGradient id="rg56-gold-r" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#c89b54" stop-opacity="0.285"/><stop offset="0.58" stop-color="#c89b54" stop-opacity="0.521"/><stop offset="1" stop-color="#c89b54" stop-opacity="0.694"/></radialGradient><linearGradient id="rg56-sepia" x1="0.05" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#7a5f46" stop-opacity="0.260"/><stop offset="0.34" stop-color="#7a5f46" stop-opacity="0.510"/><stop offset="0.62" stop-color="#7a5f46" stop-opacity="0.320"/><stop offset="1" stop-color="#7a5f46" stop-opacity="0.490"/></linearGradient><radialGradient id="rg56-sepia-r" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#7a5f46" stop-opacity="0.230"/><stop offset="0.58" stop-color="#7a5f46" stop-opacity="0.420"/><stop offset="1" stop-color="#7a5f46" stop-opacity="0.560"/></radialGradient><linearGradient id="rg56-brown" x1="0.05" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#3b2f2a" stop-opacity="0.125"/><stop offset="0.34" stop-color="#3b2f2a" stop-opacity="0.245"/><stop offset="0.62" stop-color="#3b2f2a" stop-opacity="0.154"/><stop offset="1" stop-color="#3b2f2a" stop-opacity="0.235"/></linearGradient><radialGradient id="rg56-brown-r" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#3b2f2a" stop-opacity="0.110"/><stop offset="0.58" stop-color="#3b2f2a" stop-opacity="0.202"/><stop offset="1" stop-color="#3b2f2a" stop-opacity="0.269"/></radialGradient><linearGradient id="rg56-shade" x1="0" y1="0" x2="0.1" y2="1"><stop offset="0" stop-color="#c89b54" stop-opacity="0"/><stop offset="1" stop-color="#c89b54" stop-opacity="0.3"/></linearGradient><radialGradient id="rg56-sun" cx="0.38" cy="0.32" r="0.82"><stop offset="0" stop-color="#f4dca8" stop-opacity="0.72"/><stop offset="0.55" stop-color="#e3bd79" stop-opacity="0.78"/><stop offset="1" stop-color="#c89b54" stop-opacity="0.86"/></radialGradient><filter id="rg56-w0" x="-34%" y="-34%" width="168%" height="168%"
+            color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.028 0.0364"
+                  numOctaves="3" seed="4" result="N1"/>
+    <feDisplacementMap in="SourceGraphic" in2="N1" scale="5"
+                       xChannelSelector="R" yChannelSelector="G" result="D1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.17" numOctaves="2"
+                  seed="9" result="N2"/>
+    <feDisplacementMap in="D1" in2="N2" scale="1.5"
+                       xChannelSelector="G" yChannelSelector="B" result="D2"/>
+    <feGaussianBlur in="D2" stdDeviation="0.2" result="W"/>
+    
+    <feMorphology in="W" operator="erode" radius="1.35" result="CORE"/>
+    <feComposite in="W" in2="CORE" operator="out" result="BAND"/>
+    <feColorMatrix in="BAND" type="matrix" result="BANDD" values="
+      0.56 0 0 0 0
+      0 0.48 0 0 0
+      0 0 0.37 0 0
+      0 0 0 0.9 0"/>
+    <feGaussianBlur in="BANDD" stdDeviation="0.4" result="BANDS"/>
+    <feComposite in="BANDS" in2="W" operator="in" result="RIM"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.13" numOctaves="4"
+                  seed="15" result="G"/>
+    <feColorMatrix in="G" type="matrix" result="GA" values="
+      0 0 0 0 0.44
+      0 0 0 0 0.35
+      0 0 0 0 0.26
+      0.620 0 0 0 -0.270"/>
+    <feComposite in="GA" in2="W" operator="in" result="GRAIN"/>
+    <feMerge>
+      <feMergeNode in="W"/>
+      <feMergeNode in="GRAIN"/>
+      <feMergeNode in="RIM"/>
+    </feMerge>
+  </filter><filter id="rg56-w1" x="-34%" y="-34%" width="168%" height="168%"
+            color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.033 0.0429"
+                  numOctaves="3" seed="19" result="N1"/>
+    <feDisplacementMap in="SourceGraphic" in2="N1" scale="4.2"
+                       xChannelSelector="R" yChannelSelector="G" result="D1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.17" numOctaves="2"
+                  seed="24" result="N2"/>
+    <feDisplacementMap in="D1" in2="N2" scale="1.5"
+                       xChannelSelector="G" yChannelSelector="B" result="D2"/>
+    <feGaussianBlur in="D2" stdDeviation="0.2" result="W"/>
+    
+    <feMorphology in="W" operator="erode" radius="1.35" result="CORE"/>
+    <feComposite in="W" in2="CORE" operator="out" result="BAND"/>
+    <feColorMatrix in="BAND" type="matrix" result="BANDD" values="
+      0.56 0 0 0 0
+      0 0.48 0 0 0
+      0 0 0.37 0 0
+      0 0 0 0.9 0"/>
+    <feGaussianBlur in="BANDD" stdDeviation="0.4" result="BANDS"/>
+    <feComposite in="BANDS" in2="W" operator="in" result="RIM"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.13" numOctaves="4"
+                  seed="30" result="G"/>
+    <feColorMatrix in="G" type="matrix" result="GA" values="
+      0 0 0 0 0.44
+      0 0 0 0 0.35
+      0 0 0 0 0.26
+      0.620 0 0 0 -0.270"/>
+    <feComposite in="GA" in2="W" operator="in" result="GRAIN"/>
+    <feMerge>
+      <feMergeNode in="W"/>
+      <feMergeNode in="GRAIN"/>
+      <feMergeNode in="RIM"/>
+    </feMerge>
+  </filter><filter id="rg56-w2" x="-34%" y="-34%" width="168%" height="168%"
+            color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.024 0.0312"
+                  numOctaves="3" seed="31" result="N1"/>
+    <feDisplacementMap in="SourceGraphic" in2="N1" scale="5.6"
+                       xChannelSelector="R" yChannelSelector="G" result="D1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.17" numOctaves="2"
+                  seed="36" result="N2"/>
+    <feDisplacementMap in="D1" in2="N2" scale="1.5"
+                       xChannelSelector="G" yChannelSelector="B" result="D2"/>
+    <feGaussianBlur in="D2" stdDeviation="0.2" result="W"/>
+    
+    <feMorphology in="W" operator="erode" radius="1.35" result="CORE"/>
+    <feComposite in="W" in2="CORE" operator="out" result="BAND"/>
+    <feColorMatrix in="BAND" type="matrix" result="BANDD" values="
+      0.56 0 0 0 0
+      0 0.48 0 0 0
+      0 0 0.37 0 0
+      0 0 0 0.9 0"/>
+    <feGaussianBlur in="BANDD" stdDeviation="0.4" result="BANDS"/>
+    <feComposite in="BANDS" in2="W" operator="in" result="RIM"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.13" numOctaves="4"
+                  seed="42" result="G"/>
+    <feColorMatrix in="G" type="matrix" result="GA" values="
+      0 0 0 0 0.44
+      0 0 0 0 0.35
+      0 0 0 0 0.26
+      0.620 0 0 0 -0.270"/>
+    <feComposite in="GA" in2="W" operator="in" result="GRAIN"/>
+    <feMerge>
+      <feMergeNode in="W"/>
+      <feMergeNode in="GRAIN"/>
+      <feMergeNode in="RIM"/>
+    </feMerge>
+  </filter><filter id="rg56-w3" x="-34%" y="-34%" width="168%" height="168%"
+            color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.038 0.0494"
+                  numOctaves="3" seed="47" result="N1"/>
+    <feDisplacementMap in="SourceGraphic" in2="N1" scale="3.8"
+                       xChannelSelector="R" yChannelSelector="G" result="D1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.17" numOctaves="2"
+                  seed="52" result="N2"/>
+    <feDisplacementMap in="D1" in2="N2" scale="1.5"
+                       xChannelSelector="G" yChannelSelector="B" result="D2"/>
+    <feGaussianBlur in="D2" stdDeviation="0.2" result="W"/>
+    
+    <feMorphology in="W" operator="erode" radius="1.2" result="CORE"/>
+    <feComposite in="W" in2="CORE" operator="out" result="BAND"/>
+    <feColorMatrix in="BAND" type="matrix" result="BANDD" values="
+      0.56 0 0 0 0
+      0 0.48 0 0 0
+      0 0 0.37 0 0
+      0 0 0 0.9 0"/>
+    <feGaussianBlur in="BANDD" stdDeviation="0.4" result="BANDS"/>
+    <feComposite in="BANDS" in2="W" operator="in" result="RIM"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.13" numOctaves="4"
+                  seed="58" result="G"/>
+    <feColorMatrix in="G" type="matrix" result="GA" values="
+      0 0 0 0 0.44
+      0 0 0 0 0.35
+      0 0 0 0 0.26
+      0.620 0 0 0 -0.270"/>
+    <feComposite in="GA" in2="W" operator="in" result="GRAIN"/>
+    <feMerge>
+      <feMergeNode in="W"/>
+      <feMergeNode in="GRAIN"/>
+      <feMergeNode in="RIM"/>
+    </feMerge>
+  </filter><filter id="rg56-d0" x="-34%" y="-34%" width="168%" height="168%"
+            color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.05 0.0650"
+                  numOctaves="3" seed="58" result="N1"/>
+    <feDisplacementMap in="SourceGraphic" in2="N1" scale="2.2"
+                       xChannelSelector="R" yChannelSelector="G" result="D1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.17" numOctaves="2"
+                  seed="63" result="N2"/>
+    <feDisplacementMap in="D1" in2="N2" scale="1"
+                       xChannelSelector="G" yChannelSelector="B" result="D2"/>
+    <feGaussianBlur in="D2" stdDeviation="0.15" result="W"/>
+    
+    <feMorphology in="W" operator="erode" radius="0.45" result="CORE"/>
+    <feComposite in="W" in2="CORE" operator="out" result="BAND"/>
+    <feColorMatrix in="BAND" type="matrix" result="BANDD" values="
+      0.56 0 0 0 0
+      0 0.48 0 0 0
+      0 0 0.37 0 0
+      0 0 0 0.8 0"/>
+    <feGaussianBlur in="BANDD" stdDeviation="0.3" result="BANDS"/>
+    <feComposite in="BANDS" in2="W" operator="in" result="RIM"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.13" numOctaves="4"
+                  seed="69" result="G"/>
+    <feColorMatrix in="G" type="matrix" result="GA" values="
+      0 0 0 0 0.44
+      0 0 0 0 0.35
+      0 0 0 0 0.26
+      0.310 0 0 0 -0.135"/>
+    <feComposite in="GA" in2="W" operator="in" result="GRAIN"/>
+    <feMerge>
+      <feMergeNode in="W"/>
+      <feMergeNode in="GRAIN"/>
+      <feMergeNode in="RIM"/>
+    </feMerge>
+  </filter><filter id="rg56-d1" x="-34%" y="-34%" width="168%" height="168%"
+            color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.07 0.0910"
+                  numOctaves="3" seed="71" result="N1"/>
+    <feDisplacementMap in="SourceGraphic" in2="N1" scale="1.6"
+                       xChannelSelector="R" yChannelSelector="G" result="D1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.17" numOctaves="2"
+                  seed="76" result="N2"/>
+    <feDisplacementMap in="D1" in2="N2" scale="0.8"
+                       xChannelSelector="G" yChannelSelector="B" result="D2"/>
+    <feGaussianBlur in="D2" stdDeviation="0.13" result="W"/>
+    
+    <feMorphology in="W" operator="erode" radius="0.35" result="CORE"/>
+    <feComposite in="W" in2="CORE" operator="out" result="BAND"/>
+    <feColorMatrix in="BAND" type="matrix" result="BANDD" values="
+      0.56 0 0 0 0
+      0 0.48 0 0 0
+      0 0 0.37 0 0
+      0 0 0 0.7 0"/>
+    <feGaussianBlur in="BANDD" stdDeviation="0.26" result="BANDS"/>
+    <feComposite in="BANDS" in2="W" operator="in" result="RIM"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.13" numOctaves="4"
+                  seed="82" result="G"/>
+    <feColorMatrix in="G" type="matrix" result="GA" values="
+      0 0 0 0 0.44
+      0 0 0 0 0.35
+      0 0 0 0 0.26
+      0.248 0 0 0 -0.108"/>
+    <feComposite in="GA" in2="W" operator="in" result="GRAIN"/>
+    <feMerge>
+      <feMergeNode in="W"/>
+      <feMergeNode in="GRAIN"/>
+      <feMergeNode in="RIM"/>
+    </feMerge>
+  </filter><filter id="rg56-halo" x="-45%" y="-45%" width="190%" height="190%"
+             color-interpolation-filters="sRGB">
+       <feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="3"
+                     seed="88" result="N"/>
+       <feDisplacementMap in="SourceGraphic" in2="N" scale="9"
+                          xChannelSelector="R" yChannelSelector="G" result="D"/>
+       <feGaussianBlur in="D" stdDeviation="3.2"/>
+     </filter></defs><g filter="url(#rg56-w2)"><ellipse cx="50" cy="92" rx="37" ry="4"
+               fill="url(#rg56-gold)" opacity="0.42"/></g><g filter="url(#rg56-halo)" opacity="0.18"><g transform="rotate(-14 30 61)">
+      <rect x="10" y="36" width="40" height="50" rx="1.6" fill="url(#rg56-cream)"/>
+      <path fill-rule="evenodd" d="M 10 36 h 40 v 50 h -40 Z M 16.80 42.80 h 26.40 v 36.40 h -26.40 Z" fill="url(#rg56-blue)"/>
+    </g><g transform="rotate(13 70 57)">
+      <rect x="50" y="32" width="40" height="50" rx="1.6" fill="url(#rg56-cream)"/>
+      <path fill-rule="evenodd" d="M 50 32 h 40 v 50 h -40 Z M 56.80 38.80 h 26.40 v 36.40 h -26.40 Z" fill="url(#rg56-pink)"/>
+    </g></g><g filter="url(#rg56-w0)"><g transform="rotate(-14 30 61)">
+      <rect x="10" y="36" width="40" height="50" rx="1.6" fill="url(#rg56-cream)"/>
+      <path fill-rule="evenodd" d="M 10 36 h 40 v 50 h -40 Z M 16.80 42.80 h 26.40 v 36.40 h -26.40 Z" fill="url(#rg56-blue)"/>
+    </g></g><g filter="url(#rg56-w1)"><g transform="rotate(13 70 57)">
+      <rect x="50" y="32" width="40" height="50" rx="1.6" fill="url(#rg56-cream)"/>
+      <path fill-rule="evenodd" d="M 50 32 h 40 v 50 h -40 Z M 56.80 38.80 h 26.40 v 36.40 h -26.40 Z" fill="url(#rg56-pink)"/>
+    </g></g><g filter="url(#rg56-d0)"><g opacity="0.95">
+       <path d="M 11 33 Q 50 1 89 29 Q 50 11.00 11 33 Z" fill="url(#rg56-gold)"/>
+       <path d="M 94.46 32.92 L 81.08 31.38 L 87.64 28.02 L 88.73 20.74 Z" fill="url(#rg56-gold)"/>
+       <path d="M 5.80 37.26 L 10.74 24.74 L 12.30 31.93 L 19.05 34.87 Z" fill="url(#rg56-gold)"/>
+     </g></g><g filter="url(#rg56-d1)"><g transform="rotate(-14 30 61)" opacity="0.72">
+       <rect x="18" y="52" width="23" height="2.2" rx="1.10" fill="url(#rg56-sepia)"/><rect x="18" y="60" width="17" height="2.2" rx="1.10" fill="url(#rg56-sepia)"/><rect x="18" y="68" width="20" height="2.2" rx="1.10" fill="url(#rg56-sepia)"/>
+     </g></g><g filter="url(#rg56-d0)"><g transform="rotate(13 70 57)" opacity="0.72">
+       <rect x="58" y="48" width="23" height="2.2" rx="1.10" fill="url(#rg56-sepia)"/><rect x="58" y="56" width="17" height="2.2" rx="1.10" fill="url(#rg56-sepia)"/><rect x="58" y="64" width="20" height="2.2" rx="1.10" fill="url(#rg56-sepia)"/>
+     </g></g></svg>

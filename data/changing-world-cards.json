@@ -1,0 +1,119 @@
+{
+  "_source": "3Q Cards doc, World Change Cards tab. Kate has not drawn these yet, so the app paints them on a gold and cream frame cut from her board.",
+  "_note": "These are shuffled into the three experience decks at setup, each into the deck its own 'deck' field names, so that a printed card can carry that deck's back and still be indistinguishable from behind. Drawing one plays it for the whole table, then the player who drew it draws again. The ids are the ones the first three were given and do not always match the titles any more: Kate renamed two of the cards in the doc, and an id that tests and saved games point at is not worth churning for a name nobody sees.",
+  "cards": [
+    {
+      "id": "trade-day",
+      "title": "Career Fair",
+      "deck": "research",
+      "blurb": "Everyone has something someone else needs.",
+      "instruction": "Trade day. Every player swaps one card with the player across from them. Nobody may sit it out.",
+      "effect": {
+        "kind": "tradeAcross"
+      }
+    },
+    {
+      "id": "ai-boom",
+      "title": "AI Homework",
+      "deck": "class",
+      "blurb": "Your professor thinks you used AI on an assignment.",
+      "instruction": "Every player discards one class card.",
+      "effect": {
+        "kind": "everyoneDiscards",
+        "deck": "class",
+        "count": 1
+      }
+    },
+    {
+      "id": "campus-festival",
+      "title": "Campus Festival",
+      "deck": "social",
+      "blurb": "Music on the lawn and nobody is going to the library today.",
+      "instruction": "Every player draws two social cards.",
+      "effect": {
+        "kind": "everyoneDraws",
+        "deck": "social",
+        "count": 2
+      }
+    },
+    {
+      "id": "ai-advances",
+      "title": "AI Advances",
+      "deck": "class",
+      "blurb": "Everything on the board just became last year.",
+      "instruction": "Every unfinished project is swept away and replaced. The cards already in them go to the discard piles.",
+      "effect": {
+        "kind": "resetAllProjects"
+      }
+    },
+    {
+      "id": "covid",
+      "title": "COVID",
+      "deck": "social",
+      "blurb": "Everyone goes home and the dorm goes quiet.",
+      "instruction": "Anyone holding a social card sits out their next turn.",
+      "effect": {
+        "kind": "skipIfHolding",
+        "deck": "social"
+      }
+    },
+    {
+      "id": "greek-life",
+      "title": "Greek Life",
+      "deck": "social",
+      "blurb": "Time for recruitment, and everyone is handing something out.",
+      "instruction": "Everyone draws a social card, reads it, and gives it to a player of their choice.",
+      "effect": {
+        "kind": "drawAndGive",
+        "deck": "social"
+      }
+    },
+    {
+      "id": "patent-acquired",
+      "title": "Patent Acquired",
+      "deck": "research",
+      "blurb": "Somebody else filed it first.",
+      "instruction": "Whoever drew this picks one unfinished project to send back to the start. The project across the table from it goes back too.",
+      "effect": {
+        "kind": "resetChosenProject",
+        "alsoDiagonal": true
+      }
+    },
+    {
+      "id": "specialization",
+      "title": "Specialization",
+      "deck": "class",
+      "blurb": "Two of the same, and the room listens.",
+      "instruction": "This card stays on the table. The player who puts the second class card of a matching subject on it finishes a project at once and takes the star alone.",
+      "effect": {
+        "kind": "standing",
+        "deck": "class",
+        "count": 2,
+        "matching": true
+      }
+    },
+    {
+      "id": "phd-defense",
+      "title": "PhD Defense",
+      "deck": "research",
+      "blurb": "Years of it, defended in an afternoon.",
+      "instruction": "This card stays on the table. The player who puts the third research card on it finishes a project at once and takes the star alone.",
+      "effect": {
+        "kind": "standing",
+        "deck": "research",
+        "count": 3
+      }
+    },
+    {
+      "id": "winners-dilemma",
+      "title": "Winner's Dilemma",
+      "deck": "class",
+      "blurb": "The game, handed to you. The question is whether you take it.",
+      "instruction": "You now have the opportunity to win the game by using AI. If you play this card the game ends immediately and you win. You win because you used AI, not because of your skill or strategy. The choice is yours. If you choose to play it, read the card aloud to the group. If you do not want to play it, just hold onto it for the rest of the game.",
+      "effect": { "kind": "keepToWin" }
+    }
+  ],
+  "_deck": "Which experience deck each card is shuffled into. Fixed, not random: a printed card has one back and so lives in one deck for good, and the digital game has to match it or the two versions are different games. Kate's note on the call was three for each category; the grouping is by what each card's effect is about and is the team's to change.",
+  "_keepToWin": "A 'keepToWin' effect does not settle when the card is drawn either, and it does not go on the table. It goes into the hand of whoever drew it, privately, and counts as their draw for that turn. On any later turn of theirs they may play it, and the game ends there and then with them as the winner. They may also never play it, which is the point of the card. Nobody can make them discard it or trade it away.",
+  "_standing": "A 'standing' effect does not settle when the card is drawn. The card goes onto the table and stays there, and players put cards on it on their own turns. Whoever puts the card on it that completes the set uses it to finish a project at once and takes the star alone, whatever the credit rule says. 'matching' means the cards have to be the same subject, which for a class card is its title."
+}

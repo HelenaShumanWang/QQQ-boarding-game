@@ -1,0 +1,350 @@
+/**
+ * Everything that is missing from Kate's printed sheet, ready to print,
+ * cut and play with.
+ *
+ * Her sheet (art-source/3Q_all_cards.pdf) has the board, the backs, the
+ * projects and the sixty two experience cards she drew. It does not have the
+ * Changing World cards, and it does not have the nine experience cards the
+ * team added afterwards to even the three decks at eighteen each. Those
+ * nineteen cards are what this writes.
+ *
+ * Four things this has to get right that the app does not care about.
+ *
+ * The size. Her cards measure 63.5 by 75.5mm on the page, three across and
+ * three down on A4. A card that is going to be shuffled in with hers has to
+ * be the same size or it shows through the back of the deck, so the grid
+ * here is hers, measured off page 4 of her file rather than guessed.
+ *
+ * A back. A Changing World card is shuffled into one of the three experience
+ * decks, so from behind it has to be that deck's back or everyone sees it
+ * coming. There is no Changing World back and there should not be one. The
+ * app uses the project back for them, which is arbitrary and harmless there
+ * because a Changing World card is never face down on screen.
+ *
+ * Two sides, not two halves. Each sheet of faces is followed by its sheet of
+ * backs, with the columns mirrored, so the pair goes through a printer in
+ * duplex and every back lands behind its own face. Cut once, through both
+ * sides at the same time.
+ *
+ * A shape. The gold Changing World frame is 0.67 wide to tall, the same shape
+ * as a project card. The experience cards are 0.84. A 0.67 card in a 0.84
+ * deck shows in the deck as plainly as a wrong back, so the gold frame is
+ * stretched to the experience shape here. It is an abstract wash, so the
+ * stretch does not read; cropping it instead would cut the painted border off
+ * the top and bottom.
+ *
+ *   node tools/print/cards.js      writes 3Q-print-cards.pdf
+ *
+ * Needs Playwright on the machine running it. Print at 100 per cent, on both
+ * sides, flipping on the long edge. Letting the printer scale to fit makes
+ * the cards the wrong size and letting it flip on the short edge puts every
+ * back upside down.
+ */
+
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+// The only thing in this repository that needs something installed. The app
+// has no dependencies and the checks install nothing; this is a build tool
+// run by hand when the cards change, and it needs a browser to lay out
+// millimetres and write a PDF. Nothing else imports it and no check runs it.
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const OUT = join(ROOT, '3Q-print-cards.pdf');
+
+/* Kate's grid, measured off page 4 of her file at 72dpi: nine cards of
+   63.5 by 75.5mm, three across and three down, butted together so one cut
+   separates two cards. */
+const CARD_W = 63.5;
+const CARD_H = 75.5;
+const COLS = 3;
+const ROWS = 3;
+const PER_PAGE = COLS * ROWS;
+
+const PAGE_W = 210;
+const PAGE_H = 297;
+const GRID_W = CARD_W * COLS;
+const GRID_H = CARD_H * ROWS;
+const LEFT = (PAGE_W - GRID_W) / 2;
+const TOP = 40;                       // leaves a band at the top for the heading
+const TICK = 3.5;                     // length of the crop marks
+
+const DECK_NAME = { class: 'Class', research: 'Research', social: 'Social' };
+
+const read = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
+const b64 = (p) => readFileSync(join(ROOT, p)).toString('base64');
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const world = read('data/changing-world-cards.json');
+const experience = read('data/experience-cards.json');
+const manifest = read('client/art/manifest.json');
+
+const frames = {
+  world: b64('client/art/frame-world.webp'),
+  class: b64('client/art/frame-class.webp'),
+  research: b64('client/art/frame-research.webp'),
+  social: b64('client/art/frame-social.webp'),
+};
+const backs = Object.fromEntries(
+  Object.keys(DECK_NAME).map((d) => [d, b64(`client/art/back-${d}.webp`)]),
+);
+
+/** A card's drawing, or null where nobody has painted one yet. */
+const drawing = (name) => {
+  if (!name) return null;
+  try { return b64(`client/art/cards/${name}.svg`); } catch { return null; }
+};
+
+/* ------------------------------------------------------------ what to print */
+
+/**
+ * The nine experience cards that are not on Kate's sheet. They are the ones
+ * the data file numbers past the end of her printed run, and the data file
+ * says which that is rather than this tool keeping a second copy of the fact.
+ */
+const PRINTED_BY_KATE = { class: 18, research: 15, social: 12 };
+
+const newExperienceCards = Object.keys(DECK_NAME).flatMap((deck) =>
+  experience.decks[deck].cards.slice(PRINTED_BY_KATE[deck]).map((card) => ({ ...card, deck })));
+
+/**
+ * One Changing World card's face. Its deck is in the data, because the
+ * printed back and the deck the game deals it into have to agree and two
+ * copies of that fact would not stay in step.
+ */
+function worldFace(card) {
+  if (!card.deck) throw new Error(`${card.id} does not say which deck it goes into`);
+  const art = drawing(card.id);
+  // Most of these say their rule in a line or two. Winner's Dilemma says it
+  // in a paragraph, because the whole point of that card is the speech you
+  // make when you play it and the team wanted its wording kept word for word.
+  // One size cannot hold both, so a long rule gets smaller type and a smaller
+  // drawing to make room. The thresholds leave every other card as it was.
+  const n = card.instruction.length;
+  const z = n > 280 ? { rule: 2.05, line: 1.3, bottom: 5, art: 24, artTop: 34 }
+    : n > 160 ? { rule: 2.35, line: 1.25, bottom: 6, art: 32, artTop: 36 }
+      : { rule: 2.6, line: 1.25, bottom: 8, art: 40, artTop: 38 };
+  const vars = `--rule:${z.rule}mm; --line:${z.line}; --rule-bottom:${z.bottom}%;`
+    + ` --art-w:${z.art}%; --art-top:${z.artTop}%`;
+  return `<div class="face world" style="${vars}; --frame:url('data:image/webp;base64,${frames.world}')">
+    <p class="kind">Changing World card</p>
+    <p class="title">${esc(card.title)}</p>
+    <p class="blurb">${esc(card.blurb)}</p>
+    ${art ? `<img class="art" src="data:image/svg+xml;base64,${art}" alt="">` : ''}
+    <p class="rule">${esc(card.instruction)}</p>
+  </div>`;
+}
+
+/**
+ * One experience card's face: the deck's own frame, the title, and the three
+ * numbers sat on the pigment circles Kate painted. The circles cannot move,
+ * so where the numbers go comes from the art manifest, which found them by
+ * looking at her painting rather than by anyone measuring by hand.
+ */
+function experienceFace(card) {
+  const art = drawing((manifest.drawings ?? {})[card.id]);
+  const pips = (manifest.frames[card.deck]?.pips ?? []);
+  const numbers = ['iq', 'eq', 'fq'].map((stat, i) => {
+    const place = pips[i];
+    if (!place) return '';
+    return `<span class="pip" style="left:${(place.x * 100).toFixed(2)}%;
+      top:${(place.y * 100).toFixed(2)}%; --r:${(place.r * CARD_W * 2).toFixed(2)}mm">
+      <b>${card[stat]}</b><em>${stat.toUpperCase()}</em></span>`;
+  }).join('');
+  // A long title needs smaller type or it runs into the drawing. Kate's own
+  // longest card is a whole sentence, so this is the normal case, not a
+  // special one.
+  const size = card.title.length > 40 ? 2.5 : card.title.length > 24 ? 2.9 : 3.3;
+  return `<div class="face exp" style="--title:${size}mm;
+      --frame:url('data:image/webp;base64,${frames[card.deck]}')">
+    <p class="title">${esc(card.title)}</p>
+    ${card.note ? `<p class="note">${esc(card.note)}</p>` : ''}
+    ${art ? `<img class="art exp-art" src="data:image/svg+xml;base64,${art}" alt="">` : ''}
+    <span class="pips">${numbers}</span>
+  </div>`;
+}
+
+const back = (card) =>
+  `<div class="back" style="--back:url('data:image/webp;base64,${backs[card.deck]}')"></div>`;
+
+/* ------------------------------------------------------------------- sheets */
+
+/** The crop marks: short ticks in the margin at every cut line. */
+const marks = () => {
+  const out = [];
+  for (let c = 0; c <= COLS; c++) {
+    const x = LEFT + c * CARD_W;
+    out.push(`<i class="tick v" style="left:${x}mm; top:${TOP - TICK - 1.5}mm"></i>`);
+    out.push(`<i class="tick v" style="left:${x}mm; top:${TOP + GRID_H + 1.5}mm"></i>`);
+  }
+  for (let r = 0; r <= ROWS; r++) {
+    const y = TOP + r * CARD_H;
+    out.push(`<i class="tick h" style="top:${y}mm; left:${LEFT - TICK - 1.5}mm"></i>`);
+    out.push(`<i class="tick h" style="top:${y}mm; left:${LEFT + GRID_W + 1.5}mm"></i>`);
+  }
+  return out.join('');
+};
+
+/**
+ * One printed side.
+ *
+ * The backs sheet mirrors the columns, because a sheet printed on both sides
+ * and flipped on its long edge turns over about the vertical line down the
+ * middle. Get that wrong and every back is behind the wrong face.
+ */
+function sheet(cards, kind, heading) {
+  const cells = [];
+  for (let i = 0; i < cards.length; i++) {
+    const row = Math.floor(i / COLS);
+    const col = i % COLS;
+    const at = kind === 'backs' ? COLS - 1 - col : col;
+    const x = LEFT + at * CARD_W;
+    const y = TOP + row * CARD_H;
+    cells.push(`<div class="cell" style="left:${x}mm; top:${y}mm">`
+      + (kind === 'backs' ? back(cards[i]) : faceOf(cards[i]))
+      + `</div>`);
+  }
+  return `<div class="sheet">
+    <p class="heading">${heading}</p>
+    ${marks()}${cells.join('')}
+  </div>`;
+}
+
+const faceOf = (card) => (card.instruction ? worldFace(card) : experienceFace(card));
+
+/** A run of cards becomes face sheet, back sheet, face sheet, back sheet. */
+function sheetsFor(cards, what) {
+  const pages = [];
+  for (let i = 0; i < cards.length; i += PER_PAGE) pages.push(cards.slice(i, i + PER_PAGE));
+  return pages.flatMap((group, n) => {
+    const which = pages.length > 1 ? ` ${n + 1} of ${pages.length}` : '';
+    return [
+      sheet(group, 'faces', `${what}, fronts${which}. Print at 100%, on both sides, flipped on the long edge.`),
+      sheet(group, 'backs', `${what}, backs${which}. This is the other side of the sheet before it. Do not print it on its own.`),
+    ];
+  });
+}
+
+const page = `<!doctype html><meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body {
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+                 Georgia, "Times New Roman", serif;
+    color: #2b2320;
+  }
+
+  .sheet {
+    position: relative;
+    width: ${PAGE_W}mm; height: ${PAGE_H}mm;
+    break-after: page;
+    overflow: hidden;
+  }
+  .sheet:last-of-type { break-after: auto; }
+  .heading {
+    position: absolute;
+    left: ${LEFT}mm; right: ${LEFT}mm; top: 14mm;
+    margin: 0;
+    font-size: 3.1mm;
+    line-height: 1.35;
+    color: #6f5d54;
+  }
+
+  /* Cut on the ticks. The cards butt against each other, so one straight cut
+     all the way across takes the edge off two of them at once and the two
+     sides come apart together. */
+  .tick { position: absolute; background: #b9b0a0; }
+  .tick.v { width: 0.2mm; height: ${TICK}mm; }
+  .tick.h { height: 0.2mm; width: ${TICK}mm; }
+
+  .cell { position: absolute; width: ${CARD_W}mm; height: ${CARD_H}mm; }
+  .face {
+    position: absolute; inset: 0;
+    background: var(--frame) center / 100% 100% no-repeat;
+  }
+  /* Kate's back art carries a white margin of its own, which would leave a
+     pale rim round every cut card. Blown up a few per cent the paint reaches
+     the cut line instead, and what gets lost is margin. */
+  .back {
+    position: absolute; inset: 0;
+    background: var(--back) center / 105% 105% no-repeat;
+  }
+
+  /* ---- the gold Changing World face ---- */
+  .world .kind {
+    position: absolute; left: 8%; right: 8%; top: 6.5%;
+    margin: 0; text-align: center;
+    font-size: 2mm; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #9a7b45;
+  }
+  .world .title {
+    position: absolute; left: 8%; right: 8%; top: 12.5%;
+    margin: 0; text-align: center;
+    font-size: 3.5mm; line-height: 1.15; text-wrap: balance;
+  }
+  .world .blurb {
+    position: absolute; left: 10%; right: 10%; top: 19.5%;
+    margin: 0; text-align: center;
+    font-size: 2.5mm; line-height: 1.2;
+    font-style: italic; color: #5a4a42; text-wrap: balance;
+  }
+  .world .rule {
+    position: absolute; left: 9%; right: 9%; bottom: var(--rule-bottom, 8%);
+    margin: 0; text-align: center;
+    font-size: var(--rule, 2.6mm); line-height: var(--line, 1.25);
+    text-wrap: pretty;
+  }
+
+  /* ---- an experience face ---- */
+  .exp .title {
+    position: absolute; left: 9%; right: 9%; top: 9%;
+    margin: 0; text-align: center;
+    font-size: var(--title, 3.3mm); line-height: 1.18; text-wrap: balance;
+  }
+  .exp .note {
+    position: absolute; left: 12%; right: 12%; top: 33%;
+    margin: 0; text-align: center;
+    font-size: 2.3mm; line-height: 1.2; font-style: italic; color: #5a4a42;
+  }
+  .pip {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: var(--r); height: var(--r);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .pip b { font-weight: 600; font-size: 3.6mm; }
+  .pip em { font-style: normal; font-size: 2.2mm; opacity: 0.78; }
+
+  /* The drawing sits above the painted circles on an experience card, and in
+     the open middle on a Changing World card. */
+  .art {
+    position: absolute;
+    left: 50%; top: var(--art-top, 38%);
+    transform: translateX(-50%);
+    width: var(--art-w, 40%);
+    height: auto;
+  }
+  .exp-art { top: 26%; width: 41%; }
+</style>
+${sheetsFor(world.cards, 'Changing World cards').join('')}
+${sheetsFor(newExperienceCards, 'The nine experience cards added after the printed set').join('')}`;
+
+const browser = await chromium.launch();
+const tab = await browser.newPage();
+await tab.setContent(page, { waitUntil: 'networkidle' });
+await tab.waitForTimeout(700);
+const pdf = await tab.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
+writeFileSync(OUT, pdf);
+await browser.close();
+
+const byDeck = (list) => Object.keys(DECK_NAME)
+  .map((d) => `${list.filter((c) => c.deck === d).length} ${d}`).join(', ');
+console.log(`wrote 3Q-print-cards.pdf at ${CARD_W}x${CARD_H}mm, ${COLS} by ${ROWS} to a sheet`);
+console.log(`  ${world.cards.length} Changing World cards (${byDeck(world.cards)})`);
+console.log(`  ${newExperienceCards.length} new experience cards (${byDeck(newExperienceCards)})`);

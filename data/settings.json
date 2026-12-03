@@ -1,0 +1,54 @@
+{
+  "_note": "The knobs the team turns while playtesting. The app reads these as the defaults for a new game and every one of them can be changed in the room settings before the first turn.",
+  "players": 4,
+  "starsToWin": 3,
+  "startingHand": [
+    "class",
+    "research",
+    "social"
+  ],
+  "projectSizes": {
+    "kate": {
+      "label": "Full year",
+      "scale": 1.0,
+      "blurb": "The projects exactly as first designed. The longest game by a distance, and most of the time nobody reaches three stars."
+    },
+    "balanced": {
+      "label": "Balanced",
+      "statScale": {
+        "iq": 1.0,
+        "eq": 0.5,
+        "fq": 0.6
+      },
+      "blurb": "The same big projects, asking for less EQ and FQ, which is closer to what the three decks actually hand out. Usually finishes in about seven rounds. A good first game."
+    },
+    "easier-eq": {
+      "label": "Easy on EQ",
+      "statScale": {
+        "iq": 1.0,
+        "eq": 0.5,
+        "fq": 1.0
+      },
+      "blurb": "Only the EQ is halved. IQ and FQ stay as designed."
+    },
+    "short": {
+      "label": "Short game",
+      "scale": 0.6,
+      "blurb": "Everything at sixty percent. About six rounds."
+    }
+  },
+  "defaultProjectSize": "kate",
+  "rounding": "round",
+  "minimumPerStat": 1,
+  "creditForProject": "finisher",
+  "_creditForProject": "Who takes the gold star when a project is finished. 'both' gives one to each of the two neighbours who share it, which is the winning together idea the game started from. 'finisher' gives it only to the player who placed the last card, the one who turns it in.",
+  "keepOneCard": true,
+  "_keepOneCard": "A player must always keep at least one card in hand. The only card you may play out of your last one is the card that wins you the game.",
+  "openingHandAvoidsDiscardCards": true,
+  "_openingHandAvoidsDiscardCards": "A card that makes you discard another card is no use as one of the three you start with: there is nothing yet to discard and no way to be rid of it. Deal past them and put them back at the bottom of their deck.",
+  "reshuffleDiscards": true,
+  "maxRounds": 40,
+  "turnOrder": "clockwise",
+  "tieBreak": "shared",
+  "_tieBreak": "What happens when two players reach the last star on the same project. 'shared' means they both win, which is the winning together idea in the rules doc. 'finisher' gives it to whoever placed the last card."
+}

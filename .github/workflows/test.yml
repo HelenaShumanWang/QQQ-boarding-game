@@ -1,0 +1,94 @@
+# Runs on every push and every pull request.
+#
+# Four checks, none of which installs anything, because the app itself has no
+# dependencies and the checks should not need what the app does not:
+#
+#   the rules, through the test suite
+#   every file parses, which the tests cannot see for the browser code
+#   a whole game plays out, which proves the data files still feed the engine
+#   the server answers, which is the fault a fresh clone hits first
+#
+# The type check over the rules engine is deliberately not here. It is the one
+# check that would need a download, and a version bump on the other side of
+# that download could turn this red for reasons that have nothing to do with
+# the game. Run it by hand when you want it:
+#
+#   npx tsc --noEmit -p jsconfig.json
+
+name: Tests
+
+# A branch with a pull request open would otherwise run this twice for one
+# push, once for each trigger, and pay for it twice.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push makes the previous run pointless, so stop it rather than pay for
+# it. This is a private repo on a monthly allowance of minutes.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22 is the oldest the app supports, because node:sqlite arrived in
+        # 22.5. 24 is where most people will actually be.
+        node: ['22', '24']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: The rules
+        run: node --test test/*.test.js
+
+      - name: Every file parses
+        run: |
+          find shared server client tools artifact test -name '*.js' -print0 \
+            | xargs -0 -n1 node --check
+          echo "checked $(find shared server client tools artifact test -name '*.js' | wc -l) files"
+
+      - name: A whole game plays out
+        run: node tools/simulate.js --games 30 --size balanced
+
+      - name: The server answers
+        run: node tools/smoke.js
+
+  artifact:
+    name: The published page is up to date
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # artifact/index.html is generated from client/index.html and
+      # client/style.css. If somebody changes either and forgets to rebuild,
+      # the page published on claude.ai quietly drifts away from the repo.
+      - name: The standalone website still builds
+        run: node tools/build-site.js
+
+      - name: Rebuild it and look for a difference
+        run: |
+          node tools/build-artifact.js
+          if ! git diff --quiet artifact/index.html; then
+            echo "artifact/index.html is out of date. Run: node tools/build-artifact.js"
+            git diff --stat artifact/index.html
+            exit 1
+          fi
+          echo "artifact/index.html matches what the build script produces"

@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "types": []
+  },
+  "include": [
+    "shared/engine/rng.js",
+    "shared/engine/game.js",
+    "shared/engine/data.js",
+    "shared/engine/bot.js"
+  ],
+  "exclude": [
+    "node_modules"
+  ],
+  "_note": "Scoped to the rules engine, which is plain JavaScript with no Node or browser APIs, so a type check here finds real mistakes. The rest of the repo uses node: imports and the DOM, and without @types/node installed (there is no network access to npm in the usual setup) a check there is all noise. The server and the browser are covered by node --test and by the Playwright run instead."
+}

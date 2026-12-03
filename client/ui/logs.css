@@ -1,0 +1,450 @@
+/* The playtest log page.
+ *
+ * Only the bits the log needs live here. Everything else, the colours Kate's
+ * board was sampled for, the sheets, the fields and the buttons, comes from
+ * style.css and is shared with the game itself, so this page looks like the
+ * same world rather than a tool bolted on beside it.
+ *
+ * Nothing here redefines a token from style.css. The few surfaces this page
+ * adds get names of their own below, which is also what makes dark mode one
+ * short block instead of a second copy of the stylesheet. Where a token sits
+ * outside the handful this page was promised, it is used with a fallback, so
+ * a tidy up in style.css can never leave this page looking broken.
+ */
+
+:root {
+  --logs-panel: rgba(255, 253, 248, 0.94);   /* the paper a panel is printed on */
+  --logs-tile: var(--cream);                 /* the warmer card behind a number */
+  --logs-soft: rgba(255, 255, 255, 0.75);    /* small raised things, chips and buttons */
+  --logs-pick: var(--project-wash);          /* whatever the reader has chosen */
+  --logs-hover: var(--project-wash);
+  --logs-stripe: rgba(249, 240, 212, 0.55);  /* every other row of the turns table */
+  --logs-wash: var(--board-pink);            /* the painted blush at the top of the page */
+  --logs-line: var(--gold-soft, rgba(200, 155, 84, 0.4));
+}
+
+/* Kate's paint stays as painted in dark mode and the surround darkens around
+   it, the same bargain style.css strikes. The blush at the top has to come
+   most of the way down with it, because board pink keeps its daylight value
+   and would otherwise sit over the page like a lamp. */
+/* No dark mode here either: see the note in client/style.css. */
+
+/* The wash sits at the top of the page and scrolls away with it. Pinning it to
+   the window instead leaves a visible seam partway down a long page. */
+body {
+  background:
+    radial-gradient(130% 100% at 50% 0%, var(--logs-wash) 0%, transparent 70%) no-repeat 0 0 / 100% 620px,
+    var(--paper);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------- signing in */
+
+.signin-sheet { text-align: left; }
+.signin-sheet h1 { font-size: 1.8rem; }
+.logs-eyebrow {
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--project);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+.signin-sheet a { color: var(--gold); }
+
+/* --------------------------------------------------------------- the page */
+
+.logs-page {
+  width: min(100%, 74rem);
+  margin: 0 auto;
+  padding: 1.6rem 16px 3rem;
+  display: grid;
+  gap: 1.1rem;
+  align-content: start;
+}
+
+.logs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+}
+.logs-title { display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap; }
+.logs-home {
+  font-size: 2.1rem;
+  line-height: 1;
+  color: var(--project);
+  text-decoration: none;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+.logs-head h1 { font-size: 1.5rem; }
+.logs-who { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.who-name { color: var(--ink-soft); font-size: 0.9rem; }
+
+.chip-button {
+  border: 1px solid var(--logs-line);
+  background: var(--logs-soft);
+  border-radius: 999px;
+  padding: 0.4rem 0.95rem;
+  min-height: 38px;
+  font-size: 0.9rem;
+  transition: transform 0.15s var(--ease, ease), background 0.15s var(--ease, ease);
+}
+.chip-button:hover:not(:disabled) { transform: translateY(-1px); background: var(--logs-tile); }
+.chip-button:disabled { opacity: 0.5; cursor: progress; }
+
+.logs-intro { color: var(--ink-soft); max-width: 46rem; font-size: 0.95rem; }
+.logs-error {
+  color: var(--project);
+  background: var(--project-wash);
+  border: 1px solid var(--project);
+  border-radius: var(--radius);
+  padding: 0.7rem 0.9rem;
+}
+
+.panel {
+  background: var(--logs-panel);
+  border: 1px solid var(--logs-line);
+  border-radius: 20px;
+  padding: 1.1rem 1.2rem 1.2rem;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 0.8rem;
+}
+.panel h2 { font-size: 1.15rem; }
+
+/* The size filter and the download buttons are both short, so on a wide
+   screen they sit beside each other and the table of games rises into view. */
+.panel-pair { display: grid; gap: 1.1rem; }
+@media (min-width: 960px) {
+  .panel-pair { grid-template-columns: 1.7fr 1fr; align-items: start; }
+}
+
+.panel-note { color: var(--ink-soft); font-size: 0.88rem; max-width: 48rem; }
+.count-note { color: var(--ink-soft); font-size: 0.85rem; font-weight: 400; }
+.empty { color: var(--ink-soft); font-size: 0.92rem; }
+
+.logs-foot { color: var(--ink-soft); font-size: 0.82rem; text-align: center; padding-top: 0.4rem; }
+
+/* --------------------------------------------------------- the top numbers */
+
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.7rem;
+}
+.tile {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--logs-line);
+  background: var(--logs-tile);
+  box-shadow: var(--shadow);
+}
+.tile-value { font-size: 1.9rem; line-height: 1.1; color: var(--ink); }
+.tile-label { font-size: 0.9rem; }
+.tile-note { font-size: 0.78rem; color: var(--ink-soft); }
+.summary-note { color: var(--ink-soft); font-size: 0.85rem; margin-top: -0.35rem; }
+
+/* ------------------------------------------------- which stat runs shortest */
+
+/* The three stats borrow the deck colours, so IQ reads as the blue of
+   research, EQ as the purple of social and FQ as the green of class. */
+.logs-page {
+  --stat-iq: var(--research);
+  --stat-eq: var(--social);
+  --stat-fq: var(--class);
+}
+.stat-iq { background: var(--stat-iq); }
+.stat-eq { background: var(--stat-eq); }
+.stat-fq { background: var(--stat-fq); }
+
+.band {
+  display: flex;
+  height: 58px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--logs-line);
+  box-shadow: inset 0 1px 3px rgba(120, 85, 60, 0.18);
+}
+.band-part {
+  flex: 0 0 var(--share, 0%);
+  display: grid;
+  place-items: center;
+  transition: flex-basis 0.4s var(--ease, ease);
+}
+.band-part.is-empty { flex-basis: 0; }
+.band-figure {
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(80, 55, 40, 0.5);
+}
+
+.band-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+}
+.band-legend li { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
+.band-legend span { color: var(--ink-soft); }
+.swatch { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+
+/* ------------------------------------------------------- the size filter */
+
+.size-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.size-chip {
+  display: grid;
+  gap: 0.1rem;
+  text-align: left;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--logs-line);
+  background: var(--logs-soft);
+  transition: transform 0.15s var(--ease-back, ease), box-shadow 0.15s var(--ease, ease);
+}
+.size-chip:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.size-chip.is-on {
+  border-color: var(--gold);
+  background: var(--logs-pick);
+  box-shadow: var(--shadow);
+}
+.size-chip b { font-weight: 600; }
+.chip-figures { font-size: 0.8rem; color: var(--ink-soft); }
+
+.download-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* ------------------------------------------------------------ recent games */
+
+.table-wrap { overflow-x: auto; }
+
+.games-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+/* The turns of a game live in their own table inside a cell of this one, so
+   every rule below walks down the exact path rather than reaching in with a
+   descendant selector and restyling the turns table by accident. */
+.games-table > thead > tr > th { text-align: left; font-weight: 600; }
+.games-table > thead > tr > th.num,
+.games-table > tbody > tr > td.num { text-align: right; }
+.games-table > tbody > tr > td { padding: 0.55rem 0.35rem; vertical-align: middle; }
+
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: none;
+  border: 0;
+  padding: 0.45rem 0.35rem;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border-radius: 8px;
+}
+.sort-button:hover { color: var(--ink); background: var(--logs-tile); }
+th.num .sort-button { flex-direction: row-reverse; }
+.arrow { font-size: 0.65em; color: var(--gold); }
+
+.game-row {
+  cursor: pointer;
+  border-top: 1px solid var(--logs-line);
+  transition: background 0.15s var(--ease, ease);
+}
+.game-row:hover { background: var(--logs-hover); }
+.game-row.is-open { background: var(--logs-tile); }
+.players { color: var(--ink-soft); }
+
+.col-toggle { width: 2rem; }
+.toggle {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--logs-line);
+  background: var(--logs-soft);
+  border-radius: 50%;
+  padding: 0;
+}
+.chevron {
+  width: 0;
+  height: 0;
+  border-left: 7px solid var(--gold);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  transition: transform 0.18s var(--ease, ease);
+}
+.is-open .chevron { transform: rotate(90deg); }
+
+.outcome { display: inline-flex; align-items: center; gap: 0.35rem; }
+.outcome:not(.is-win) { color: var(--ink-soft); }
+.outcome .star { width: 18px; height: 18px; object-fit: contain; }
+
+/* ----------------------------------------------------- the turns of a game */
+
+.turns-row > td {
+  padding: 0 0.35rem 0.9rem;
+  background: var(--logs-tile);
+  border-bottom: 1px solid var(--logs-line);
+}
+.turns-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  background: var(--logs-panel);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.turns-table th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--logs-line);
+}
+.turns-table td { padding: 0.35rem 0.5rem; }
+.turns-table th.num, .turns-table td.num { text-align: right; }
+.turns-table tbody tr:nth-child(even) { background: var(--logs-stripe); }
+
+/* ------------------------------------------------------------ on a phone */
+
+/* Under 700px the table has nowhere to go sideways, so every game becomes its
+   own little card with the column names printed next to the values. The
+   headings turn into a row of sort buttons, because sorting is half the point
+   of the table and a phone should not lose it. */
+@media (max-width: 700px) {
+  .logs-page { gap: 0.9rem; }
+  .table-wrap { overflow-x: visible; }
+
+  .games-table, .games-table > thead, .games-table > tbody,
+  .games-table > thead > tr, .games-table > tbody > tr,
+  .games-table > thead > tr > th, .games-table > tbody > tr > td { display: block; }
+
+  .games-table > thead > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    padding-bottom: 0.5rem;
+  }
+  .games-table > thead > tr::before {
+    content: 'Sort by';
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    padding-right: 0.2rem;
+  }
+  .games-table > thead > tr > th.col-toggle { display: none; }
+  .games-table > thead > tr > th { margin: 0; }
+  .sort-button {
+    border: 1px solid var(--logs-line);
+    background: var(--logs-soft);
+    min-height: 34px;
+  }
+  th[aria-sort='ascending'] .sort-button,
+  th[aria-sort='descending'] .sort-button {
+    border-color: var(--gold);
+    background: var(--logs-pick);
+    color: var(--ink);
+  }
+
+  .game-row {
+    position: relative;
+    border: 1px solid var(--logs-line);
+    border-radius: var(--radius);
+    background: var(--logs-soft);
+    padding: 0.55rem 2.6rem 0.6rem 0.75rem;
+    margin-bottom: 0.55rem;
+  }
+  .game-row.is-open { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+  .games-table > tbody > tr > td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.18rem 0;
+    text-align: right;
+  }
+  .games-table > tbody > tr > td::before {
+    content: attr(data-label);
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    text-align: left;
+    flex: none;
+  }
+
+  .game-row td.col-toggle {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: auto;
+    padding: 0;
+  }
+  .game-row td.col-toggle::before { content: none; }
+
+  .turns-row > td {
+    border: 1px solid var(--logs-line);
+    border-top: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+    margin-bottom: 0.55rem;
+    padding: 0.6rem;
+  }
+
+  /* A turn has eleven numbers against it, and eleven stacked rows each would
+     make one game scroll for a minute. So on a phone a turn becomes a small
+     paragraph of labelled readings that wrap, four lines in all. */
+  .turns-table, .turns-table thead, .turns-table tbody,
+  .turns-table tr, .turns-table td { display: block; }
+  .turns-table thead { display: none; }
+  .turns-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.7rem;
+    border: 1px solid var(--logs-line);
+    border-radius: 10px;
+    padding: 0.45rem 0.6rem;
+    margin-bottom: 0.4rem;
+    background: var(--logs-panel);
+  }
+  .turns-table tbody tr:nth-child(even) { background: var(--logs-stripe); }
+  .turns-table td {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    padding: 0;
+    text-align: left;
+  }
+  .turns-table td::before {
+    content: attr(data-label);
+    color: var(--ink-soft);
+    font-size: 0.74rem;
+  }
+  /* The round and whose turn it was head the card. Asking the name for most of
+     the width keeps the pair together on the first line and pushes everything
+     after it onto the next one. */
+  .turns-table td:nth-child(1) { font-weight: 600; }
+  .turns-table td:nth-child(2) { flex: 1 1 68%; font-weight: 600; }
+
+  .band { height: 48px; }
+  .tile-value { font-size: 1.6rem; }
+  .size-chip { flex: 1 1 100%; }
+}

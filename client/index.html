@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7d6c1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<title>3Q</title>
+<link rel="icon" href="/art/star.webp">
+<link rel="stylesheet" href="/style.css">
+<link rel="preload" as="image" href="/art/board.webp">
+</head>
+<body>
+
+<div id="app" aria-live="polite"></div>
+
+<div class="rotate-nudge">
+  <p>Turn your phone upright to play.</p>
+  <p class="small">The board is square, and lying down there is not enough room for it.</p>
+</div>
+
+<!-- Every screen is cloned from one of these, so the markup stays readable
+     and the JavaScript stays about the game rather than about building divs. -->
+
+<template id="t-menu">
+  <main class="screen menu">
+    <header class="menu-head">
+      <h1 class="wordmark">3Q</h1>
+      <p class="tagline">Build your IQ, EQ and FQ, then finish projects with the people beside you. Nobody wins alone.</p>
+    </header>
+    <div class="menu-cards">
+      <button class="big-choice" data-go="local">
+        <span class="big-choice-title">Pass and play</span>
+        <span class="big-choice-note">Four of you, one device. Hand it round the table.</span>
+      </button>
+      <button class="big-choice" data-go="online">
+        <span class="big-choice-title">Play online</span>
+        <span class="big-choice-note">Make a room, share the code, four people join.</span>
+      </button>
+      <button class="big-choice" data-go="tutorial">
+        <span class="big-choice-title">How to play</span>
+        <span class="big-choice-note">A short walk through a turn. Two minutes.</span>
+      </button>
+    </div>
+    <footer class="menu-foot">
+      <a href="/logs">Playtest log</a>
+      <span class="credit">A board game about college life, made for Stanford CS 498D. The artwork is original.</span>
+      <!-- Written by tools/stamp-build.js, so you can tell at a glance which
+           build the page you are looking at came from. -->
+      <span class="build">Built 3 December 2026</span>
+    </footer>
+  </main>
+</template>
+
+<template id="t-setup">
+  <main class="screen sheet-screen">
+    <button class="back" data-go="menu">Back</button>
+    <div class="sheet">
+      <h2>Pass and play</h2>
+      <p class="sheet-note">Four players share this device. Between turns the screen covers up so nobody sees the next hand.</p>
+      <div class="field-grid" id="names"></div>
+      <div class="rule-settings" id="settings"></div>
+      <button class="primary" id="start">Start the game</button>
+    </div>
+  </main>
+</template>
+
+<template id="t-signin">
+  <main class="screen sheet-screen">
+    <button class="back" data-go="menu">Back</button>
+    <div class="sheet narrow">
+      <h2>Sign in</h2>
+      <p class="sheet-note">Playtesters use tester1 to tester4 with the team password. Anyone else can just pick a name.</p>
+      <label class="field"><span>Name</span><input id="name" autocomplete="username" placeholder="tester1"></label>
+      <label class="field"><span>Team password</span><input id="password" type="password" autocomplete="current-password" placeholder="leave empty to play as a guest"></label>
+      <p class="form-error" id="error" hidden></p>
+      <button class="primary" id="signin">Sign in</button>
+    </div>
+  </main>
+</template>
+
+<template id="t-online">
+  <main class="screen sheet-screen">
+    <button class="back" data-go="menu">Back</button>
+    <div class="sheet narrow">
+      <h2>Play online</h2>
+      <p class="sheet-note">Signed in as <strong id="who"></strong>.</p>
+      <button class="primary" id="create">Make a new room</button>
+      <p class="or">or</p>
+      <label class="field"><span>Room code</span><input id="code" maxlength="4" autocapitalize="characters" spellcheck="false" placeholder="ABCD" class="code-input"></label>
+      <p class="form-error" id="error" hidden></p>
+      <button class="secondary" id="join">Join that room</button>
+    </div>
+  </main>
+</template>
+
+<template id="t-lobby">
+  <main class="screen sheet-screen">
+    <button class="back" data-go="menu">Leave</button>
+    <div class="sheet">
+      <h2>Room <span class="roomcode" id="code"></span></h2>
+      <p class="sheet-note" id="hint">Share that code. The game starts when all four seats are taken.</p>
+      <ol class="seats-list" id="seats"></ol>
+      <div class="rule-settings" id="settings"></div>
+      <button class="primary" id="start">Start the game</button>
+    </div>
+  </main>
+</template>
+
+<template id="t-table">
+  <main class="screen table">
+    <header class="table-top">
+      <button class="icon-button" id="menu-button" aria-label="Menu">Menu</button>
+      <p class="round-note" id="round"></p>
+      <button class="icon-button" id="help-button" aria-label="How to play">Help</button>
+    </header>
+
+    <div class="stage-wrap">
+      <div class="seat-strip" id="seat-strip"></div>
+      <div class="stage" id="stage">
+        <img class="board-art" alt="" draggable="false">
+        <div class="seat seat-n" data-rel="2"></div>
+        <div class="seat seat-e" data-rel="3"></div>
+        <div class="seat seat-s" data-rel="0"></div>
+        <div class="seat seat-w" data-rel="1"></div>
+        <div class="deck-tray">
+          <button class="deck deck-class" data-deck="class"></button>
+          <button class="deck deck-research" data-deck="research"></button>
+          <button class="deck deck-social" data-deck="social"></button>
+        </div>
+        <div class="slot slot-nw" data-rel-slot="1"></div>
+        <div class="slot slot-ne" data-rel-slot="2"></div>
+        <div class="slot slot-sw near" data-rel-slot="0"></div>
+        <div class="slot slot-se near" data-rel-slot="3"></div>
+      </div>
+      <div class="near-rail" id="near-rail"></div>
+      <div class="standing-rail" id="standing-rail" hidden></div>
+    </div>
+
+    <section class="hand-area">
+      <div class="hand-head">
+        <h2 class="hand-title" id="hand-title">Your cards</h2>
+        <div class="hand-actions" id="hand-actions"></div>
+      </div>
+      <div class="hand" id="hand"></div>
+    </section>
+
+    <div class="fly-layer" id="fly" aria-hidden="true"></div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="curtain" id="curtain" hidden></div>
+    <div class="modal-layer" id="modal" hidden></div>
+  </main>
+</template>
+
+<template id="t-card">
+  <div class="card">
+    <div class="card-face">
+      <div class="card-art" hidden></div>
+      <div class="card-text">
+        <p class="card-title"></p>
+        <p class="card-note"></p>
+      </div>
+      <div class="card-pips"></div>
+    </div>
+  </div>
+</template>
+
+<noscript><p style="padding:2rem;font:1rem/1.6 Georgia,serif">3Q needs JavaScript switched on.</p></noscript>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

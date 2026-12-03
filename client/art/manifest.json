@@ -1,0 +1,166 @@
+{
+  "frames": {
+    "project": {
+      "aspect": 0.675,
+      "pips": [
+        {
+          "x": 0.26,
+          "y": 0.7419,
+          "r": 0.1155
+        },
+        {
+          "x": 0.4986,
+          "y": 0.7419,
+          "r": 0.1155
+        },
+        {
+          "x": 0.7373,
+          "y": 0.7419,
+          "r": 0.1155
+        }
+      ]
+    },
+    "class": {
+      "aspect": 0.8412,
+      "pips": [
+        {
+          "x": 0.2303,
+          "y": 0.7466,
+          "r": 0.1218
+        },
+        {
+          "x": 0.4866,
+          "y": 0.7466,
+          "r": 0.1218
+        },
+        {
+          "x": 0.743,
+          "y": 0.7466,
+          "r": 0.1218
+        }
+      ]
+    },
+    "research": {
+      "aspect": 0.8313,
+      "pips": [
+        {
+          "x": 0.2503,
+          "y": 0.7752,
+          "r": 0.1222
+        },
+        {
+          "x": 0.504,
+          "y": 0.7752,
+          "r": 0.1222
+        },
+        {
+          "x": 0.7577,
+          "y": 0.7752,
+          "r": 0.1222
+        }
+      ]
+    },
+    "social": {
+      "aspect": 0.8416,
+      "pips": [
+        {
+          "x": 0.2503,
+          "y": 0.7433,
+          "r": 0.1235
+        },
+        {
+          "x": 0.5033,
+          "y": 0.7433,
+          "r": 0.1235
+        },
+        {
+          "x": 0.7563,
+          "y": 0.7433,
+          "r": 0.1235
+        }
+      ]
+    },
+    "world": {
+      "aspect": 0.6697,
+      "pips": []
+    }
+  },
+  "drawings": {
+    "ai-advances": "ai-advances",
+    "ai-boom": "ai-boom",
+    "campus-festival": "campus-festival",
+    "class-01": "social-sciences",
+    "class-02": "social-sciences",
+    "class-03": "social-sciences",
+    "class-04": "social-sciences",
+    "class-05": "social-sciences",
+    "class-06": "arts",
+    "class-07": "arts",
+    "class-08": "arts",
+    "class-09": "arts",
+    "class-10": "engineering",
+    "class-11": "engineering",
+    "class-12": "engineering",
+    "class-13": "engineering",
+    "class-14": "humanities",
+    "class-15": "humanities",
+    "class-16": "humanities",
+    "class-17": "humanities",
+    "class-18": "humanities",
+    "covid": "covid",
+    "greek-life": "greek-life",
+    "group-lab-report": "group-lab-report",
+    "hackathon-app": "hackathon-app",
+    "patent-acquired": "patent-acquired",
+    "phd-defense": "phd-defense",
+    "research-01": "get-distracted",
+    "research-02": "breakthrough",
+    "research-03": "bail-on-a-hangout",
+    "research-04": "solve-a-problem",
+    "research-05": "go-to-a-conference",
+    "research-06": "no-headphones",
+    "research-07": "study-study-study",
+    "research-08": "read-a-book-on-your-topic",
+    "research-09": "hackathon",
+    "research-10": "breakthrough",
+    "research-11": "study-study-study",
+    "research-12": "read-a-book-for-fun",
+    "research-13": "sit-and-get-distracted",
+    "research-14": "spend-5-hours-in-the-library",
+    "research-15": "writers-block",
+    "research-16": "go-to-office-hours",
+    "research-17": "paper-covered-in-notes",
+    "research-18": "explain-to-your-family",
+    "research-poster": "research-poster",
+    "robot-competition": "robot-competition",
+    "run-for-student-government": "run-for-student-government",
+    "senior-thesis": "senior-thesis",
+    "social-01": "friends-performance",
+    "social-02": "late-night-chat",
+    "social-03": "go-through-a-breakup",
+    "social-04": "friends-workshop",
+    "social-05": "dinner-on-the-row",
+    "social-06": "make-a-new-friend",
+    "social-07": "marriage-pact",
+    "social-08": "late-night-dorm-convo",
+    "social-09": "infodump",
+    "social-10": "board-game-night",
+    "social-11": "slept-through-class",
+    "social-12": "roommate-conflict",
+    "social-13": "call-home",
+    "social-14": "sit-with-a-friend",
+    "social-15": "say-yes",
+    "social-16": "cook-for-the-floor",
+    "social-17": "homesick-on-a-sunday",
+    "social-18": "watch-the-sunrise",
+    "specialization": "specialization",
+    "start-a-club": "start-a-club",
+    "startup-pitch": "startup-pitch",
+    "student-film": "student-film",
+    "teach-a-workshop": "teach-a-workshop",
+    "throw-a-dorm-party": "throw-a-dorm-party",
+    "trade-day": "trade-day",
+    "winners-dilemma": "winners-dilemma",
+    "write-a-musical": "write-a-musical"
+  }
+}
